@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juice Shop Packet 실시간 모니터링</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/monitoring.css') }}">
+</head>
+<body>
+    <h1>Juice Shop Packet 실시간 모니터링</h1>
+
+    <div class="controls">
+        <button id="startMonitoringButton">시작</button>
+        <button id="stopMonitoringButton">중지</button>
+        <button id="clearLogButton">지우기</button>
+    </div>
+
+    <div id="packet-log-container">
+        <h2 id="packet-log-header">실시간 패킷 로그</h2>
+        <div id="packet-log">
+            <p class="status-message">모니터링을 시작하려면 "시작" 버튼을 누르세요</p>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/monitoring.js') }}"></script>
+</body> 
+</html>

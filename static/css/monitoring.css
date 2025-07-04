@@ -1,0 +1,98 @@
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 20px;
+    background-color: #f0f2f5;
+    color: #333;
+}
+
+h1 {
+    color: #2c3e50;
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.controls {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.controls button {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 5px;
+    margin: 0 5px;
+    transition: background-color 0.3s ease;
+}
+
+.controls button:hover {
+    background-color: #0056b3;
+}
+
+.controls button:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+}
+
+#packet-log-container {
+    border: 1px solid #dcdcdc;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: #ffffff;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+#packet-log-header {
+    background-color: #e9ecef;
+    padding: 10px 15px;
+    font-weight: bold;
+    border-bottom: 1px solid #dcdcdc;
+    color: #495057;
+}
+
+#packet-log {
+    width: 100%;
+    height: 600px; /* 고정 높이 */
+    overflow-y: scroll; /* 스크롤 가능 */
+    padding: 10px 15px;
+    box-sizing: border-box;
+    font-family: 'Consolas', 'Monaco', monospace; /* 고정폭 폰트 */
+    font-size: 14px;
+    line-height: 1.5;
+    color: #444;
+}
+
+.packet-entry {
+    border-bottom: 1px dashed #e0e0e0;
+    padding: 8px 0;
+    margin-bottom: 5px;
+    word-break: break-all; /* 긴 문자열 강제 줄바꿈 */
+}
+
+.packet-entry:last-child {
+    border-bottom: none;
+}
+
+.error-message {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+.status-message {
+    color: #6c757d;
+    font-style: italic;
+}
+
+.packet-meta {
+    color: #6a737d;
+    font-size: 0.9em;
+}
+
+.packet-payload {
+    color: #007bff;
+    font-style: italic;
+    font-size: 0.9em;
+}
