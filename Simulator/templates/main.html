@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Web Attack Simulator</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 </head>
 <body>
@@ -16,26 +16,18 @@
 
     <div id="mySidebar" class="sidebar">
         <a href="javascript:void(0)" class="closebtn" onclick="closeNav()">&times;</a>
-        <a href="#" data-module="Reconnaissance" class="active">Reconnaissance</a>
-        <a href="#" data-module="Analysis">Analysis</a>
-        <a href="#" data-module="Fuzzer">Fuzzer</a>
-        <a href="#" data-module="Exploits">Exploits</a>
-        <a href="#" data-module="ShellCode">Shellcode</a>
-        <a href="#" data-module="DoS">DoS</a>
-        <a href="#" data-module="BackDoor">Backdoor</a>
+        <a href="#" data-module="reconnaissance" class="active">Reconnaissance (정찰)</a>
+        <a href="#" data-module="analysis">Analysis (분석)</a>
+        <a href="#" data-module="fuzzer">Fuzzer (퍼저)</a>
+        <a href="#" data-module="exploits">Exploits (익스플로잇)</a>
+        <a href="#" data-module="shellcode">Shellcode (쉘 획득)</a>
+        <a href="#" data-module="dos">DoS (서비스 거부)</a>
+        <a href="#" data-module="backdoor">Backdoor (백도어)</a>
     </div>
 
     <div id="main-content">
         <div class="module-container" id="module-display-area">
-            로딩 중...
-        </div>
-    </div>
-
-    <div id="commonModal" class="modal">
-        <div class="modal-content">
-            <span class="close-button">&times;</span>
-            <h2>상세 정보</h2>
-            <pre id="modalContent"></pre>
+            <p>모듈을 선택해주세요.</p>
         </div>
     </div>
 
