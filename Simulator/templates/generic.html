@@ -1,0 +1,24 @@
+<div class="module-content">
+    <h2>Generic Attack Module (Juice Shop Score Board)</h2>
+    <p>
+        이 모듈은 Juice Shop의 스코어 보드에 영향을 줄 수 있는 일반적인 취약점들을 탐지하고 시도합니다.
+        관리자 패널 접근, SQL 인젝션, XSS 등을 시도할 수 있습니다.
+    </p>
+
+    <div class="input-group">
+        <label for="genericTargetUrl">Target URL (Juice Shop):</label>
+        <input type="text" id="genericTargetUrl" value="http://localhost:3000/" placeholder="e.g., http://localhost:3000/">
+    </div>
+
+    <div class="button-group">
+        <button id="startGenericScan">Start Generic Scan</button>
+        <button id="stopGenericScan" class="danger">Stop Generic Scan</button>
+        <span id="genericStatus" class="status-indicator">Status: IDLE</span>
+    </div>
+
+    <h3>Scan Results</h3>
+    <div class="scan-results" id="genericResults">
+        </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/generic.js') }}"></script>

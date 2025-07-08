@@ -1,0 +1,76 @@
+<div class="backdoor-module module-content" id="backdoor-module">
+    <div class="module-header">
+        <h2>Backdoor (백도어)</h2>
+        <span class="status-indicator" id="backdoor-overall-status">Status: Idle</span>
+    </div>
+
+    <div class="module-section">
+        <h3>설정</h3>
+        <p>이 모듈은 Juice Shop의 스코어보드 챌린지를 해결하기 위한 가상 관리자 백도어 로그인을 시도합니다.</p>
+        <p><strong>참고:</strong> 이 백도어는 실제 Juice Shop에 존재하는 것이 아니며, 시뮬레이션을 위해 구현된 기능입니다.</p>
+        <div class="input-group">
+            <label for="backdoorTargetLoginUrl">Juice Shop 로그인 API URL:</label>
+            <input type="text" id="backdoorTargetLoginUrl" value="http://localhost:3000/rest/user/login">
+            <small>일반적으로 `/rest/user/login` 입니다.</small>
+        </div>
+        <div class="controls">
+            <button id="startBackdoor" class="button primary">백도어 로그인 시도</button>
+            <button id="stopBackdoor" class="button danger" disabled>중지</button>
+        </div>
+        <p class="status-message" id="backdoorStatusMessage">백도어 로그인을 시도해 주세요.</p>
+    </div>
+
+    <div class="module-section">
+        <h3>결과</h3>
+        <div class="results-container">
+            <h4>로그인 시도 결과</h4>
+            <div class="table-container">
+                <table id="backdoorResultsTable" class="results-table">
+                    <thead>
+                        <tr>
+                            <th>시간</th>
+                            <th>대상 URL</th>
+                            <th>상태 코드</th>
+                            <th>성공 여부</th>
+                            <th>JWT 토큰 (일부)</th>
+                            <th>상세 보기</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        </tbody>
+                </table>
+            </div>
+
+            <h4 style="margin-top: 20px;">JWT 토큰 활용 가이드</h4>
+            <div id="jwtGuidance" class="info-box" style="display: none;">
+                <p>JWT 토큰을 성공적으로 획득했습니다! 이 토큰을 사용하여 Juice Shop에 관리자 권한으로 로그인할 수 있습니다.</p>
+                <p>다음 단계를 따르세요:</p>
+                <ol>
+                    <li>브라우저에서 Juice Shop 페이지 (예: <code>http://localhost:3000/#/</code>)를 엽니다.</li>
+                    <li>개발자 도구 (F12)를 열고 '콘솔(Console)' 탭으로 이동합니다.</li>
+                    <li>다음 JavaScript 코드를 콘솔에 붙여넣고 Enter 키를 누릅니다:</li>
+                </ol>
+                <pre><code id="jwtInjectionCode">
+localStorage.setItem('token', 'YOUR_JWT_TOKEN_HERE');
+location.reload();
+                </code></pre>
+                <p><strong>'YOUR_JWT_TOKEN_HERE'</strong> 부분을 아래에 표시된 획득한 전체 JWT 토큰으로 교체해야 합니다.</p>
+                <p>페이지가 새로고침된 후 관리자 권한으로 로그인된 것을 확인할 수 있으며, 스코어보드 챌린지를 해결할 수 있게 됩니다.</p>
+            </div>
+
+            <h4>백도어 로그</h4>
+            <div class="log-area" id="backdoorLogArea">
+                </div>
+        </div>
+    </div>
+</div>
+
+<div id="backdoorDetailModal" class="modal">
+    <div class="modal-content">
+        <span class="close-button">&times;</span>
+        <h2>백도어 상세 정보</h2>
+        <pre id="backdoorModalContent"></pre>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/backdoor.js') }}"></script>

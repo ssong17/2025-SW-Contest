@@ -8,10 +8,8 @@ from modules import reconnaissance as reconnaissance_module # reconnaissance.py
 from modules import analysis as analysis_module         # analysis.py
 from modules import dos as dos_module                   # dos.py <--- 이 부분 확인 (파일 이름이 dos.py 이므로 'dos'로 임포트)
 from modules import exploits as exploits_module         # exploits.py
-from modules import fuzzer as fuzzer_module             # fuzzer.py
-# from modules import shellcode as shellcode_module     # shellcode.py
-# from modules import backdoor as backdoor_module       # backdoor.py
-
+from modules import backdoor as backdoor_module         # backdoor.py
+from modules import generic as generic_module
 
 # 블루프린트 인스턴스 생성
 main_bp = Blueprint('main', __name__)
@@ -23,11 +21,10 @@ logger = logging.getLogger(__name__)
 ALLOWED_MODULES = [
     "reconnaissance",
     "analysis",
-    "fuzzer",
     "exploits",
-    "shellcode",
     "dos",
-    "backdoor"
+    "backdoor",
+    "generic"
 ]
 
 # --- 메인 페이지 라우트 ---
@@ -185,42 +182,63 @@ def get_dos_status():
     status = "running" if dos_module.is_dos_running() else "idle"
     return jsonify({"status": status})
 
-# --- Fuzzer 모듈 관련 라우트 추가 ---
-@main_bp.route('/fuzzer/start', methods=['POST'])
-def start_fuzzer():
+# --- Backdoor 모듈 관련 라우트 ---
+# 다른 모듈과 동일하게 'backdoor_module' 별칭을 사용합니다.
+@main_bp.route('/backdoor/start', methods=['POST'])
+def start_backdoor():
     data = request.get_json()
-    target_url = data.get('target_url')
-    method = data.get('method')
-    fuzz_location = data.get('fuzz_location')
-    parameter_name = data.get('parameter_name')
-    concurrent_requests = data.get('concurrent_requests')
+    target_login_url = data.get('target_login_url')
 
-    if not target_url or not method or not fuzz_location or parameter_name is None or concurrent_requests is None:
-        return jsonify({"status": "error", "message": "All fuzzer parameters are required."}), 400
-    
-    # POST 요청이면서 파라미터 이름이 비어있으면 오류
-    if (fuzz_location == 'post_body_form' or fuzz_location == 'post_body_json' or fuzz_location == 'query_param') and not parameter_name:
-        return jsonify({"status": "error", "message": "Parameter name is required for selected fuzzing location."}), 400
+    if not target_login_url:
+        return jsonify({"status": "error", "message": "Target login URL is required."}), 400
 
-    # fuzzer_module.py의 함수를 호출하도록 변경
-    success, message = fuzzer_module.start_fuzzer_scanner(target_url, method, fuzz_location, parameter_name, concurrent_requests)
+    # backdoor_module.py의 함수를 호출하도록 변경
+    success, message = backdoor_module.start_backdoor_scanner(target_login_url)
     return jsonify({"status": "success" if success else "error", "message": message})
 
-@main_bp.route('/fuzzer/stop', methods=['POST'])
-def stop_fuzzer():
-    # fuzzer_module.py의 함수를 호출하도록 변경
-    success, message = fuzzer_module.stop_fuzzer_scanner()
+@main_bp.route('/backdoor/stop', methods=['POST'])
+def stop_backdoor():
+    # backdoor_module.py의 함수를 호출하도록 변경
+    success, message = backdoor_module.stop_backdoor_scanner()
     return jsonify({"status": "success" if success else "error", "message": message})
 
-@main_bp.route('/fuzzer/stream')
-def fuzzer_stream():
+@main_bp.route('/backdoor/stream')
+def backdoor_stream():
     def generate():
-        # fuzzer_module.py의 함수를 호출하도록 변경
-        yield from fuzzer_module.get_fuzzer_sse_generator()
+        # backdoor_module.py의 함수를 호출하도록 변경
+        yield from backdoor_module.get_backdoor_sse_generator()
     return Response(generate(), mimetype='text/event-stream')
 
-@main_bp.route('/fuzzer/status')
-def get_fuzzer_status():
-    # fuzzer_module.py의 함수를 호출하도록 변경
-    status = "running" if fuzzer_module.is_fuzzer_running() else "idle"
+@main_bp.route('/backdoor/status')
+def get_backdoor_status():
+    # backdoor_module.py의 함수를 호출하도록 변경
+    status = "running" if backdoor_module.is_backdoor_running() else "idle"
+    return jsonify({"status": status})
+
+# --- Generic 모듈 관련 라우트 ---
+@main_bp.route('/generic/start', methods=['POST'])
+def start_generic():
+    data = request.get_json()
+    target_url = data.get('target_url') # Juice Shop 대상 URL을 받음
+
+    if not target_url:
+        return jsonify({"status": "error", "message": "Target URL is required."}), 400
+
+    success, message = generic_module.start_generic_scanner(target_url) # 변경
+    return jsonify({"status": "success" if success else "error", "message": message})
+
+@main_bp.route('/generic/stop', methods=['POST'])
+def stop_generic():
+    success, message = generic_module.stop_generic_scanner() # 변경
+    return jsonify({"status": "success" if success else "error", "message": message})
+
+@main_bp.route('/generic/stream')
+def generic_stream():
+    def generate():
+        yield from generic_module.get_generic_sse_generator() # 변경
+    return Response(generate(), mimetype='text/event-stream')
+
+@main_bp.route('/generic/status')
+def get_generic_status():
+    status = "running" if generic_module.is_generic_running() else "idle" # 변경
     return jsonify({"status": status})
