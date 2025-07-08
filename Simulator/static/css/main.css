@@ -33,13 +33,15 @@ body {
     color: white;
 }
 
-/* Hamburger Menu */
+/*햄버거 메뉴*/
 .hamburger-menu {
     font-size: 2em;
     cursor: pointer;
     color: white;
     padding: 5px;
 }
+
+/*마우스 올렸을 때*/
 .hamburger-menu:hover {
     opacity: 0.8;
 }
@@ -101,4 +103,30 @@ body {
     text-align: center;
     margin-bottom: 30px;
     font-size: 2em;
+}
+
+/* static/css/main.css */
+
+.status-indicator {
+    padding: 5px 10px;
+    border-radius: 5px;
+    color: white;
+    font-weight: bold;
+    font-size: 0.9em;
+}
+
+.status-indicator.status-idle {
+    background-color: #6c757d; /* 회색 */
+}
+
+.status-indicator.status-running {
+    background-color: #ffc107; /* 주황색 */
+}
+
+.status-indicator.status-success {
+    background-color: #28a745; /* 초록색 */
+}
+
+.status-indicator.status-error {
+    background-color: #dc3545; /* 빨간색 */
 }

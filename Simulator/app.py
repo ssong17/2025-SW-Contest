@@ -1,49 +1,22 @@
 # app.py
-from flask import Flask, render_template
+from flask import Flask
+import logging
+from routes import main_bp # routes.py에서 정의할 블루프린트 임포트
 
-app = Flask(__name__)
+def create_app():
+    app = Flask(__name__)
 
-# ==================================================
-# 메인 웹 페이지 라우트
-# ==================================================
-@app.route('/')
-def index():
-    """
-    메인 시뮬레이터 페이지 (base.html)를 렌더링합니다.
-    """
-    return render_template('main.html')
+    # 로깅 설정
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 
-# ==================================================
-# 모듈 HTML 스니펫 제공 라우트
-# (각 모듈의 내용을 동적으로 로드하기 위한 빈 껍데기)
-# ==================================================
-@app.route('/module/<module_name>')
-def get_module_html(module_name):
-    """
-    요청된 모듈의 HTML 스니펫을 반환합니다.
-    (실제로는 플레이스홀더 내용만 가집니다)
-    """
-    # 보안을 위해 허용된 모듈 이름만 렌더링하도록 검증
-    # 이 리스트는 base.html의 data-module 속성과 일치해야 합니다.
-    allowed_modules = [
-        "reconnaissance",
-        "analysis",
-        "fuzzer",
-        "exploits",
-        "shellcode",
-        "dos",
-        "backdoor"
-    ]
+    # 블루프린트 등록
+    # routes.py에 정의된 main_bp 블루프린트를 앱에 등록합니다.
+    app.register_blueprint(main_bp)
 
-    if module_name in allowed_modules:
-        # 파일명은 언더스코어(_)로 시작하도록 관례적으로 명명
-        return render_template(f'_{module_name}_module.html')
-    else:
-        return "Module not found", 404
+    return app
 
-# ==================================================
-# Flask 애플리케이션 실행
-# ==================================================
 if __name__ == '__main__':
-    # 개발 시 debug=True (코드 변경 시 자동 재시작)
+    # create_app 함수를 호출하여 앱 인스턴스를 생성
+    app = create_app()
+    # Flask 실행
     app.run(debug=True, port=5001)

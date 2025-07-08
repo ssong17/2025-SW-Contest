@@ -1,0 +1,78 @@
+<div class="reconnaissance-module">
+    <h2><i class="fa-solid fa-compass"></i> Reconnaissance</h2>
+    <p>대상 시스템/네트워크에 대한 정보를 수집하고 공격을 준비하는 초기 과정</p>
+
+    <div class="control-panel">
+        <label for="targetUrl">대상 URL:</label>
+        <input type="text" id="targetUrl" value="http://localhost:3000/" placeholder="예: http://localhost:3000/">
+        <button id="startRecon" class="btn btn-primary"><i class="fa-solid fa-play"></i> 정찰 시작</button>
+        <button id="stopRecon" class="btn btn-danger" disabled><i class="fa-solid fa-stop"></i> 정찰 중지</button>
+    </div>
+
+    <div class="status-message" id="reconStatusMessage"></div>
+
+    <div class="results-container">
+        <h3><i class="fa-solid fa-link"></i> 발견된 URL</h3>
+        <div class="table-wrapper">
+            <table id="urlResultsTable">
+                <thead>
+                    <tr>
+                        <th>타임스탬프</th>
+                        <th>URL</th>
+                        <th>응답 코드</th>
+                        <th>길이</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    </tbody>
+            </table>
+        </div>
+
+        <h3><i class="fa-solid fa-file-invoice"></i> 발견된 폼</h3>
+        <div class="table-wrapper">
+            <table id="formResultsTable">
+                <thead>
+                    <tr>
+                        <th>타임스탬프</th>
+                        <th>Action URL</th>
+                        <th>Method</th>
+                        <th>입력 필드</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    </tbody>
+            </table>
+        </div>
+
+        <h3><i class="fa-solid fa-code-branch"></i> HTTP 헤더 정보</h3>
+        <div class="table-wrapper">
+            <table id="headerResultsTable">
+                <thead>
+                    <tr>
+                        <th>타임스탬프</th>
+                        <th>URL</th>
+                        <th>Server</th>
+                        <th>X-Powered-By</th>
+                        <th>Content-Type</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    </tbody>
+            </table>
+        </div>
+
+        <h3><i class="fa-solid fa-clipboard-list"></i> 로그</h3>
+        <div class="log-area" id="reconLogArea">
+            </div>
+    </div>
+</div>
+
+<div id="detailModal" class="modal">
+    <div class="modal-content">
+        <span class="close-button">&times;</span>
+        <h3>상세 정보</h3>
+        <pre id="modalContent"></pre>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/reconnaissance.js') }}"></script>
