@@ -29,13 +29,6 @@ from .dos import (
     is_dos_running
 )
 
-from .backdoor import (
-    start_backdoor_scanner,
-    stop_backdoor_scanner,
-    get_backdoor_sse_generator,
-    is_backdoor_running
-)
-
 from .generic import (
     start_generic_scanner,
     stop_generic_scanner,
