@@ -1,0 +1,53 @@
+<!-- Monitoring/templates/monitoring.html -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Packet Eye</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/monitoring.css') }}">
+</head>
+<body>
+    <h1 id="title">Packet Eye</h1>
+
+    <!-- 상단 패킷 상태 표시 -->
+    <div class="header-status">
+        <span id="packetStatus" class="status normal">상태 : 정상</span>
+    </div>
+
+    <!-- 패킷 모니터링 관리 버튼 -->
+    <div class="controls-buttons">
+        <button id="startButton">시작</button>
+        <button id="stopButton">중지</button>
+        <button id="clearButton">지우기</button>
+        <button id="downloadButton" disabled>다운로드</button>
+    </div>
+
+    <!-- 패킷 모니터링 테이블 -->
+    <div class="log-container">
+        <!-- <h2 id="packetLogHeader">실시간 패킷 로그</h2> -->
+        <table class="packet-table"> 
+            <thead>
+                <tr>
+                    <th scope="col">No.</th>
+                    <th scope="col">Time</th>
+                    <th scope="col">Src IP</th>
+                    <th scope="col">Dst IP</th>
+                    <th scope="col">Protocol</th>
+                    <th scope="col">Len</th>
+                    <th scope="col">Info</th>
+                </tr>
+            </thead>
+            <tbody id="packetLogBody"></tbody>
+        </table>
+    </div>
+    
+    <!-- 패킷 모니터링 상태 (하단)-->
+    <div class="status-message-area">
+        <p id="packetStatusText">모니터링을 시작하려면 [시작] 버튼을 눌러주세요</p>
+    </div>
+    
+    <!-- javascript code 불러오기 -->
+    <script src="{{ url_for('static', filename='js/monitoring.js') }}"></script>
+</body> 
+</html>
