@@ -9,11 +9,8 @@ from scapy.all import Ether, IP, TCP, UDP, ICMP, Raw, Packet, PcapReader, PcapWr
 import glob 
 
 packet_logger = logging.getLogger('packet_monitor') #logger 설정
+packet_logger.setLevel(logging.INFO) #로깅 레벨 설정
 
-#IP 프로토콜 번호
-IP_PROTOCOLS = {1: "ICMP", 6: "TCP", 17: "UDP", 58: "ICMPv6"} 
-#HTTP 키워드
-HTTP_SIGNATURES = [ b"HTTP/", b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"OPTIONS ", b"CONNECT "]
 #TCP Flag 매핑 
 TCP_FLAGS = {'S': 'SYN', 'A': 'ACK', 'P': 'PSH', 'F': 'FIN', 
              'R': 'RST', 'U': 'URG', 'E': 'ECE', 'C': 'CWR'}
@@ -84,30 +81,62 @@ class PacketMonitor:
         packet_logger.info("패킷 큐 비움")
     
     def _packet_info(self, packet):
-        protocol = "Unknown" #기본 프로토콜 정보
+        packet_logger.debug(f"{packet.show()}") #패킷 정보
+        protocol = "Unknown" #기본 프로토콜 설정
         info = [] #상세 정보
 
         #Application Layer (TCP, Raw 데이터 존재)
         if TCP in packet and Raw in packet and len(packet[Raw].load) > 0:
             payload = packet[Raw].load #payload 정보 추출
-            protocol = "HTTP"
-            
-            #HTTP 시그니처 감지
-            if any(sig in payload for sig in HTTP_SIGNATURES):
+                
+            #HTTP 판별 및 Payload 값 추출
+            if b'\r\n' in payload and len(payload) >= 10:
+                protocol = "HTTP"
+                packet_logger.info(f"HTTP Payload: {payload}")
+                
                 try:
-                    packet_logger(f"payload : {payload}")
-                    first_line = payload.split(b'\r\n')[0].decode('utf-8', errors='ignore').split()
-                    info.append(first_line) #Info 내용 추가
+                    #payload에서 \r\n 기준으로 분리 후 0번째 값 ascii 형식으로 디코딩
+                    http_info = payload.split(b'\r\n')[0].decode('ascii', errors='ignore')
+                    info.append(http_info)
                 except Exception as e:
                     packet_logger.error(f"HTTP payload decoding error: {e}")
                     info.append("Decoding Error")
                 
-                return protocol, " ".join(info) #HTTP인 경우 Info 내용 바로 반환
+                return protocol, " ".join(info)
+        
+            #WebSocket 판별 및 Paylaod 값 추출
+            if len(payload) >= 6:
+                first_byte = payload[0] #FIN 정보
+                second_byte = payload[1] #MASKED 정보
+                
+                fin = (first_byte & 0x80) >> 7 #가장 왼쪽 비트가 1이면 FIN
+                opcode = first_byte & 0x0F #opcode 추출 (우측 4byte 사용)
+                masked = (second_byte & 0x80) >> 7 #MASK 비트 추출
 
+                if opcode in (0x1, 0x2) and masked: #유효한 데이터프레임인지 확인
+                    protocol = "WebSocket"
+                    info.append(f"WebSocket{'Text' if opcode==0x1 else 'Binary'}")
+                    if fin:
+                        info.append("[FIN]")
+                    if masked:
+                        info.append("[MASKED]")
+                    
+                return protocol, " ".join(info)
+        
         #Transport Layer (TCP, UDP)
         if TCP in packet:
             protocol = "TCP"
-
+            flow_key = (packet[TCP].src, packet[TCP].dst, packet[TCP].sport, packet[TCP].dport)
+            
+            #Retransmission 감지
+            
+            #Previous Segment Not Capture 감지
+            
+            #Keep Alive 감지
+             
+            
+            info.append(f"{packet[TCP].sport} → {packet[TCP].dport}") #포트정보 추가
+            
             flags = _format_tcp_flags(packet[TCP].flags)
             if flags:
                 info.append(flags) #Info에 Flag 정보 추가
@@ -135,16 +164,24 @@ class PacketMonitor:
             if tcp_payload_len > 0 and 'S' not in packet[TCP].flags and 'F' not in packet[TCP].flags:
                 info.append("Continuation")
 
-            return protocol, " ".join(info)        
+            return protocol, " ".join(info)
 
         elif UDP in packet: #UDP
             protocol = "UDP"
             info.append(f"SrcPort:{packet[UDP].sport} DstPort:{packet[UDP].dport}")
 
             return protocol, " ".join(info)
+
+        #Network Layer (IP, ICMP)
+        if IP in packet:
+            info.append(f"ID:{packet[IP].id} TTL{packet[IP].ttl} Len:{packet[IP].len}")
+            
+            return protocol, " ".join(info)
     
-    #Network Layer (IP, ICMP)
-    
+        #Data Link Layer (Ethenet)
+        if Ether in packet:
+            protocol = "Ethernet"
+            return protocol, " ".join(info)
 
 
     def _packet_capture(self):
@@ -159,7 +196,7 @@ class PacketMonitor:
                 tcpdump_command, #tcpdump 명령어
                 stdout = subprocess.PIPE, #tcpdump의 stdout을 pipe로 연결
                 stderr = subprocess.PIPE, #tcpdump의 stderr를 pipe로 연결 (디버깅)
-                bufsize=0 #버퍼링 없이 출력/입력 처리 (tcpdump -U 옵션이랑 설정 일치)
+                bufsize = 0 #버퍼링 없이 출력/입력 처리 (tcpdump -U 옵션이랑 설정 일치)
             )
             packet_logger.info(f"Popen 호출 완료 / tcpdump process pid: {self.tcpdump_process.pid}")
             
@@ -244,48 +281,27 @@ class PacketMonitor:
                 packet_number += 1 #패킷 번호 증가
                 packet_logger.info(f"{packet_number} : {packet.summary()}") #패킷 정보 로깅
                 
-                if self.start_timestamp is None:
+                if self.start_timestamp is None: #시작 시간 초기화
                     self.start_timestamp = float(packet.time)
-                relative_time = float(packet.time) - self.start_timestamp
-                formatted_time = f"{relative_time:.6f}"
                 
-                src_ip = packet[IP].src if IP in packet else "N/A", #src ip address
-                dst_ip = packet[IP].dst if IP in packet else "N/A", #dst ip address
-                src_port = "N/A"
-                dst_port = "N/A"
-
-                #TCP/UDP 정보 추가 (Transport Layer)
-                if TCP in packet: #TCP 패킷인 경우
-                    src_port = packet[TCP].sport #소스 포트
-                    dst_port = packet[TCP].dport #목적지 포트
-                elif UDP in packet: # UDP 패킷인 경우
-                    src_port = packet[UDP].sport #소스 포트
-                    dst_port = packet[UDP].dport #목적지 포트
+                time = f"{(float(packet.time) - self.start_timestamp):.6f}" #Time 값
+                protocol, info_summary = self._packet_info(packet) #패킷 정보 요약
                 
- 
-                formatted_src = f"{src_ip}:{src_port}" if src_port != "N/A" else src_ip
-                formatted_dst = f"{dst_ip}:{dst_port}" if dst_port != "N/A" else dst_ip
-
-                protocol_name = IP_PROTOCOLS.get(packet[IP].proto, 'Unknown') if IP in packet else "N/A"
-                packet_length = len(packet)
-
-                info_summary = self._packet_info(packet)
-
-                packet_data_for_frontend = {
+                packet_data = {
                     "no": str(packet_number),
-                    "time": formatted_time,
-                    "src_ip": formatted_src,
-                    "dst_ip": formatted_dst,
-                    "protocol": protocol_name,
-                    "length": str(packet_length),
+                    "time": time,
+                    "src_ip": packet[IP].src,
+                    "dst_ip": packet[IP].dst,
+                    "protocol": protocol,
+                    "length": str(len(packet)),
                     "info": info_summary
                 }
                 
-                yield f"data: {json.dumps(packet_data_for_frontend)}\n\n"
+                yield f"data: {json.dumps(packet_data)}\n\n"
                 self.packet_queue.task_done() # 큐에서 데이터를 성공적으로 가져왔음을 알림
             
             except queue.Empty: #큐에서 패킷을 가져오지 못한 경우 (일정시간 동안 패킷 X)
-                packet_logger.warning("큐에 패킷이 없어 5초 대기 후 timeout 발생")
+                #packet_logger.warning("큐에 패킷이 없어 5초 대기 후 timeout 발생")
                 #tcpdump 종료 + 패킷 없는 경우 streaming 종료
                 if self.tcpdump_process and self.tcpdump_process.poll() is not None and self.packet_queue.empty():
                     packet_logger.info("tcpdump 프로세스 종료 및 빈 큐. 스트리밍 종료.")
