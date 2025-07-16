@@ -44,7 +44,7 @@ class PacketMonitor:
 
         os.makedirs(self.log_dir, exist_ok=True) #디렉토리 없을 경우 생성
 
-    #이전 tcpdump, pcapwriter 종료
+    #이전 tcpdump 종료
     def _stop_tcpdump_process(self):
         if self.tcpdump_process and self.tcpdump_process.poll() is None:
             packet_logger.info(f"이전 tcpdump 프로세스 존재(pid: {self.tcpdump_process.pid}) 종료")
@@ -61,6 +61,7 @@ class PacketMonitor:
         else:
             packet_logger.info("존재하는 tcpdump 없음")
 
+    #이전 pcapwriter 종료
     def _close_pcap_writer(self):  
         if self.pcap_writer:
             try:
@@ -83,67 +84,69 @@ class PacketMonitor:
         packet_logger.info("패킷 큐 비움")
     
     def _packet_info(self, packet):
-        summary = []
+        protocol = "Unknown" #기본 프로토콜 정보
+        info = [] #상세 정보
 
-        if IP in packet:
-            proto_name = IP_PROTOCOLS.get(packet[IP].proto, f"Unknown({packet[IP].proto})")
-            summary.append(proto_name)
-
-            if TCP in packet:
-                summary.append(f"SrcPort:{packet[TCP].sport} DstPort:{packet[TCP].dport}")
-                flags = _format_tcp_flags(packet[TCP].flags)
-                if flags:
-                    summary.append(flags)
+        #Application Layer (TCP, Raw 데이터 존재)
+        if TCP in packet and Raw in packet and len(packet[Raw].load) > 0:
+            payload = packet[Raw].load #payload 정보 추출
+            protocol = "HTTP"
+            
+            #HTTP 시그니처 감지
+            if any(sig in payload for sig in HTTP_SIGNATURES):
+                try:
+                    packet_logger(f"payload : {payload}")
+                    first_line = payload.split(b'\r\n')[0].decode('utf-8', errors='ignore').split()
+                    info.append(first_line) #Info 내용 추가
+                except Exception as e:
+                    packet_logger.error(f"HTTP payload decoding error: {e}")
+                    info.append("Decoding Error")
                 
-                # HTTP/HTTPS 감지 (포트 기반)
-                if packet[TCP].dport == 80 or packet[TCP].sport == 80:
-                    summary.append("HTTP")
-                elif packet[TCP].dport == 443 or packet[TCP].sport == 443:
-                    summary.append("HTTPS")
-                elif packet[TCP].dport == 22 or packet[TCP].sport == 22:
-                    summary.append("SSH")
-                elif packet[TCP].dport == 21 or packet[TCP].sport == 21:
-                    summary.append("FTP")
+                return protocol, " ".join(info) #HTTP인 경우 Info 내용 바로 반환
 
-            elif UDP in packet:
-                summary.append(f"SrcPort:{packet[UDP].sport} DstPort:{packet[UDP].dport}")
-                # DNS 감지 (포트 기반)
-                if packet[UDP].dport == 53 or packet[UDP].sport == 53:
-                    summary.append("DNS")
-                elif packet[UDP].dport == 123 or packet[UDP].sport == 123:
-                    summary.append("NTP")
+        #Transport Layer (TCP, UDP)
+        if TCP in packet:
+            protocol = "TCP"
 
-            elif ICMP in packet:
-                summary.append(f"Type:{packet[ICMP].type} Code:{packet[ICMP].code}")
-                if hasattr(packet[ICMP], 'id') and hasattr(packet[ICMP], 'seq'):
-                    summary.append(f"ID:{packet[ICMP].id} Seq:{packet[ICMP].seq}")
-        
-        if Raw in packet and len(packet[Raw].load) > 0:
-            payload = packet[Raw].load
-            is_http = any(sig in payload for sig in HTTP_SIGNATURES)
-            if is_http:
-                summary.append("HTTP Request/Response")
-                try:
-                    first_line = payload.split(b'\r\n')[0].decode('utf-8', errors='ignore')
-                    if first_line:
-                        summary.append(f"({first_line[:50]}...)")
-                except Exception:
-                    pass
-            else:
-                try:
-                    decoded_payload = payload.decode('utf-8', errors='ignore').strip()
-                    if decoded_payload:
-                        if len(decoded_payload) > 50:
-                            summary.append(f"Text Data: {decoded_payload[:50]}...")
-                        else:
-                            summary.append(f"Text Data: {decoded_payload}")
-                    else:
-                        summary.append("Binary/Non-text Data")
-                except Exception:
-                    summary.append("Binary/Non-text Data")
+            flags = _format_tcp_flags(packet[TCP].flags)
+            if flags:
+                info.append(flags) #Info에 Flag 정보 추가
 
-        return " ".join(summary) if summary else "No Info"
+            if hasattr(packet[TCP], 'seq'): #seq 정보 추가
+                info.append(f"Seq={packet[TCP].seq}")
+
+            #ACK Flag가 존재하는 경우 ACK 정보 추가
+            if 'A' in packet[TCP].flags and hasattr(packet[TCP], 'ack'):
+                info.append(f"Ack={packet[TCP].seq}")
+
+            if hasattr(packet[TCP], 'window'): #Window Size 정보 추가
+                info.append(f"Win={packet[TCP].window}")
+
+            tcp_payload_len = len(packet[TCP].payload) #len 정보 추가
+            info.append(f"Len={tcp_payload_len}")
+
+            if hasattr(packet[TCP], 'option'): #MSS 정보 추가
+                for opt_name, opt_val in packet[TCP].option:
+                    if opt_name == 'MSS':
+                            info.append(f"MSS={opt_val}")
+                            break
+                    
+            #Continuation 정보 추가 (TCP 페이로드 존재 및, SYN/FIN 플래그 없는 경우)
+            if tcp_payload_len > 0 and 'S' not in packet[TCP].flags and 'F' not in packet[TCP].flags:
+                info.append("Continuation")
+
+            return protocol, " ".join(info)        
+
+        elif UDP in packet: #UDP
+            protocol = "UDP"
+            info.append(f"SrcPort:{packet[UDP].sport} DstPort:{packet[UDP].dport}")
+
+            return protocol, " ".join(info)
     
+    #Network Layer (IP, ICMP)
+    
+
+
     def _packet_capture(self):
         #port 3000만 가져올건데 이렇게 해야하나...?
         tcpdump_command = ['wsl', 'tcpdump', '-n', '-U', '-w', '-', '-s', '0', '-i', self.tcpdump_interface]

@@ -8,11 +8,13 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/monitoring.css') }}">
 </head>
 <body>
-    <h1 id="title">Packet Eye</h1>
-
-    <!-- 상단 패킷 상태 표시 -->
-    <div class="header-status">
-        <span id="packetStatus" class="status normal">상태 : 정상</span>
+    <div class="main-header-container">
+        <div class="left-header"></div>
+        <h1 id="title">Packet Eye</h1>
+        <!-- 상단 패킷 상태 표시 -->
+         <div class="header-status">
+            <span id="packetStatus" class="status normal">상태 : 정상</span>
+        </div>
     </div>
 
     <!-- 패킷 모니터링 관리 버튼 -->
@@ -21,6 +23,11 @@
         <button id="stopButton">중지</button>
         <button id="clearButton">지우기</button>
         <button id="downloadButton" disabled>다운로드</button>
+    </div>
+
+    <!-- 패킷 모니터링 상태 (하단)-->
+    <div class="status-message-area">
+        <p id="packetStatusText">모니터링을 시작하려면 [시작] 버튼을 눌러주세요</p>
     </div>
 
     <!-- 패킷 모니터링 테이블 -->
@@ -40,11 +47,6 @@
             </thead>
             <tbody id="packetLogBody"></tbody>
         </table>
-    </div>
-    
-    <!-- 패킷 모니터링 상태 (하단)-->
-    <div class="status-message-area">
-        <p id="packetStatusText">모니터링을 시작하려면 [시작] 버튼을 눌러주세요</p>
     </div>
     
     <!-- javascript code 불러오기 -->
