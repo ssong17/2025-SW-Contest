@@ -126,15 +126,13 @@ class PacketMonitor:
         #Transport Layer (TCP, UDP)
         if TCP in packet:
             protocol = "TCP"
-            flow_key = (packet[TCP].src, packet[TCP].dst, packet[TCP].sport, packet[TCP].dport)
-            
+              
             #Retransmission 감지
             
             #Previous Segment Not Capture 감지
             
             #Keep Alive 감지
-             
-            
+                    
             info.append(f"{packet[TCP].sport} → {packet[TCP].dport}") #포트정보 추가
             
             flags = _format_tcp_flags(packet[TCP].flags)
