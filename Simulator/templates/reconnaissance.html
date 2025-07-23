@@ -1,78 +1,69 @@
-<div class="reconnaissance-module">
-    <h2><i class="fa-solid fa-compass"></i> Reconnaissance</h2>
-    <p>대상 시스템/네트워크에 대한 정보를 수집하고 공격을 준비하는 초기 과정</p>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>정찰 시뮬레이터</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <style>
+        /* reconnaissance.html에만 적용되는 스타일 */
+        #recon-output {
+            background-color: #333;
+            color: #0f0;
+            padding: 10px;
+            height: 400px;
+            overflow-y: scroll;
+            border: 1px solid #555;
+            font-family: 'Courier New', Courier, monospace;
+            white-space: pre-wrap; /* 긴 줄바꿈 허용 */
+            word-wrap: break-word; /* 단어가 길어도 잘라내지 않고 줄바꿈 */
+        }
+        .log-info { color: #00ff00; } /* 녹색 */
+        .log-warning { color: #ffff00; } /* 노란색 */
+        .log-error { color: #ff0000; } /* 빨간색 */
+        .log-debug { color: #00ffff; } /* 청록색 */
+        .log-complete { color: #00ff00; font-weight: bold; } /* 완료 메시지 */
+        .log-found { color: #aaffaa; } /* 발견 메시지 */
+    </style>
+</head>
+<body>
+    <header>
+        <h1>정찰 시뮬레이션 🕵️‍♀️</h1>
+        <nav>
+            <a href="/">메인으로</a> |
+            <a href="/module/reconnaissance">정찰</a> |
+            <a href="/module/analysis">분석</a> |
+            <a href="/module/exploits">익스플로잇</a> |
+            <a href="/module/dos">DoS</a> |
+            <a href="/module/generic">제너릭</a>
+        </nav>
+    </header>
 
-    <div class="control-panel">
-        <label for="targetUrl">대상 URL:</label>
-        <input type="text" id="targetUrl" value="http://localhost:3000/" placeholder="예: http://localhost:3000/">
-        <button id="startRecon" class="btn btn-primary"><i class="fa-solid fa-play"></i> 정찰 시작</button>
-        <button id="stopRecon" class="btn btn-danger" disabled><i class="fa-solid fa-stop"></i> 정찰 중지</button>
-    </div>
-
-    <div class="status-message" id="reconStatusMessage"></div>
-
-    <div class="results-container">
-        <h3><i class="fa-solid fa-link"></i> 발견된 URL</h3>
-        <div class="table-wrapper">
-            <table id="urlResultsTable">
-                <thead>
-                    <tr>
-                        <th>타임스탬프</th>
-                        <th>URL</th>
-                        <th>응답 코드</th>
-                        <th>길이</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    </tbody>
-            </table>
-        </div>
-
-        <h3><i class="fa-solid fa-file-invoice"></i> 발견된 폼</h3>
-        <div class="table-wrapper">
-            <table id="formResultsTable">
-                <thead>
-                    <tr>
-                        <th>타임스탬프</th>
-                        <th>Action URL</th>
-                        <th>Method</th>
-                        <th>입력 필드</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    </tbody>
-            </table>
-        </div>
-
-        <h3><i class="fa-solid fa-code-branch"></i> HTTP 헤더 정보</h3>
-        <div class="table-wrapper">
-            <table id="headerResultsTable">
-                <thead>
-                    <tr>
-                        <th>타임스탬프</th>
-                        <th>URL</th>
-                        <th>Server</th>
-                        <th>X-Powered-By</th>
-                        <th>Content-Type</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    </tbody>
-            </table>
-        </div>
-
-        <h3><i class="fa-solid fa-clipboard-list"></i> 로그</h3>
-        <div class="log-area" id="reconLogArea">
+    <main>
+        <section class="controls">
+            <h2>시뮬레이션 설정</h2>
+            <div class="input-group">
+                <label for="targetUrl">대상 URL:</label>
+                <input type="text" id="targetUrl" value="http://localhost:3000/" placeholder="예: http://localhost:3000">
             </div>
-    </div>
-</div>
+            <div class="button-group">
+                <button id="startButton">정찰 시작</button>
+                <button id="stopButton" disabled>정찰 중지</button>
+            </div>
+        </section>
 
-<div id="detailModal" class="modal">
-    <div class="modal-content">
-        <span class="close-button">&times;</span>
-        <h3>상세 정보</h3>
-        <pre id="modalContent"></pre>
-    </div>
-</div>
+        <section class="output">
+            <h2>정찰 결과 (실시간 로그)</h2>
+            <div id="recon-output">
+                로그를 기다리는 중...
+            </div>
+        </section>
+    </main>
 
-<script src="{{ url_for('static', filename='js/reconnaissance.js') }}"></script>
+    <footer>
+        <p>&copy; 2025 공격 시뮬레이터</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/reconnaissance.js') }}"></script>
+</body>
+</html>

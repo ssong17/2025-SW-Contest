@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Web Attack Simulator</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <!-- 아래 href Font Awesome 다운 받았으면 그에 맞게 경로 수정 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="/fontawesome_web/css/all.min.css">
 </head>
 <body>
     <div class="header">
@@ -25,12 +25,22 @@
         <a href="#" data-module="analysis">Analysis</a>
         <a href="#" data-module="exploits">Exploits</a>
         <a href="#" data-module="dos">DoS</a>
-        <a href="#" data-module="generic">generic</a>
+        <a href="#" data-module="generic">Generic</a>
     </div>
 
     <div id="main-content">
         <div class="module-container" id="module-display-area">
             <p>모듈을 선택해주세요.</p>
+        </div>
+    </div>
+
+    <div class="bottom-bar">
+        <label>IP : </label>
+            <input type="text" value="X.X.X.X" readonly class="info-input">
+            <label class="target-label">Target :</label>
+            <input type="text" value="http://localhost:3000/" class="info-input" style="min-width:180px;">
+            <button class="action-btn run-btn"><i class="fa-solid fa-play"></i> 실행</button>
+            <button class="action-btn stop-btn"><i class="fa-solid fa-stop"></i> 중지</button>
         </div>
     </div>
 
