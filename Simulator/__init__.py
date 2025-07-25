@@ -5,14 +5,7 @@ import logging
 import os
 
 def create_app():
-    """
-    Flask 애플리케이션 인스턴스를 생성하고 초기 설정을 수행합니다.
-    이 함수는 Flask 앱의 루트 패키지인 Simulator/__init__.py에 위치합니다.
-    """
-    # Flask 앱 인스턴스를 생성합니다.
-    # __name__은 현재 패키지(Simulator)를 가리키며, Flask는 이 경로를 기준으로
-    # 'templates'와 'static' 폴더를 자동으로 찾습니다.
-    app = Flask(__name__)
+    app = Flask(__name__, instance_relative_config=True)
     
     # 보안을 위한 비밀 키 설정. 실제 배포 시에는 환경 변수 등으로 관리하는 것이 좋습니다.
     app.config['SECRET_KEY'] = os.environ.get('FLASK_SECRET_KEY', 'your_super_secret_key_that_is_very_long_and_random')
