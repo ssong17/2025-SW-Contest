@@ -1,11 +1,11 @@
 /* Simulator/static/css/main.css */
-
-/* Base Style (html) */
+/*Base Style*/
 body {
-    font-family: var(--font-family-primary);
-    font-size: var(--font-size-base);
-    background-color: var(--color-secondary-white); /* 본문 배경색 - 두 번째 흰색 계열 */
-    color: var(--color-default-text);
+    font-family: var(--font-family-primary); 
+    font-size: var(--font-size-base); 
+
+    background-color: var(--color-secondary-white);
+
     margin: 0;
     line-height: 1.6;
     display: flex;
@@ -13,405 +13,373 @@ body {
     min-height: 100vh;
 }
 
-/* link 설정 */
 a {
-    text-decoration: none;
-    color: var(--color-default-link);
+    text-decoration: none; 
+    color: var(--color-default-link); 
 }
 
 a:hover {
-    text-decoration: underline;
+    text-decoration: underline; 
 }
 
-/* Header Section */
+/* Header */
 .header {
     background-color: var(--color-primary-dark);
     color: var(--color-primary-white);
-    padding: var(--spacing-md) var(--spacing-lg);
-    display: flex;
+    padding: var(--spacing-md) var(--spacing-lg); 
+
+    display: flex; 
     align-items: center;
-    box-shadow: var(--shadow-default);
+    box-shadow: var(--shadow-default); 
+
     position: sticky;
     top: 0;
     z-index: 999;
 }
 
 .header__hamburger-menu {
-    color: var(--color-primary-white);
+    color: var(--color-primary-white); 
     font-size: var(--font-size-h2);
-    cursor: pointer;
+
+    cursor: pointer; 
     padding: var(--spacing-s);
     margin-right: var(--spacing-md);
+
     flex-shrink: 0;
 }
 
 .header__logo {
-    font-size: var(--font-size-h1);
+    font-size: var(--font-size-h1); 
     font-weight: var(--font-weight-bold);
     letter-spacing: var(--border-thin);
+
     text-align: center;
     flex-grow: 1;
 }
 
-/* header__status (전체 Status 영역 컨테이너) */
-/* 이제 이 클래스는 'Status:' 텍스트와 동적 메시지 스팬을 포함하는 부모 요소가 됩니다. */
 .header__status {
-    /* 배경색과 너비는 이제 자식 span이 아닌 이 부모가 가집니다. */
-    background-color: var(--color-gray); /* 기본 배경색 유지 */
-    color: var(--color-primary-white); /* 'Status:' 텍스트 색상 */
-    font-size: var(--font-size-md);
+    color: var(--color-primary-white);
+    font-size: var(--font-size-md); 
     border-radius: var(--border-radius-medium);
-    padding: var(--spacing-xs) var(--spacing-sm);
+    padding: var(--spacing-xs) var(--spacing-xs); 
+
+    font-weight: var(--font-weight-bold);
     text-align: center;
-    width: 7.5rem; /* 컨테이너 너비 유지 */
+    width: 7.5rem;
     min-width: 7.5rem;
     white-space: nowrap;
-    margin-left: var(--spacing-md);
-    transition: background-color 0.3s ease; /* 배경색 전환 효과는 컨테이너에 유지 */
-    flex-shrink: 0;
-    box-sizing: border-box;
+
+    margin-left: var(--spacing-md); /* 왼쪽 외부 여백 */
+    margin-right: var(--spacing-xs); /* 왼쪽 외부 여백 */
+    transition: background-color 0.3s ease; /* 배경색 변화에 애니메이션 효과 적용 */
+    flex-shrink: 0; /* 크기 줄어들지 않도록 설정 */                                                                                                                                                                                                                                                                                                                                        
 }
 
-/* 실제 상태 메시지 (IDLE, RUNNING 등)를 담는 새로운 span에 적용될 스타일 */
 #statusMessage {
-    padding: 0.3em 0.3em; /* 약간의 패딩으로 메시지를 시각적으로 구분 */
-    border-radius: 3px; /* 살짝 둥근 모서리 */
-    transition: background-color 0.3s ease, color 0.3s ease; /* 부드러운 전환 효과 */
-    display: inline-block; /* 텍스트 크기에 맞춰 배경색이 적용되도록 */
-    min-width: 3.5rem; /* 최소 너비 지정 (짧은 메시지에도 배경색이 잘 보이도록) */
+    font-weight: var(--font-weight-semibold);
+    padding: 0.4em 0.2em;
+    border-radius: 0.75rem;
+    transition: background-color 0.3s ease, color 0.3s ease;
+
+    display: inline-block;
+    min-width: 3.5rem;
 }
-#statusMessage.idle {
-    background-color: var(--color-green);
-    color: var(--color-primary-white);
+
+#statusMessage.green {
+    background-color: var(--color-green); 
+    color: var(--color-primary-white); 
 }
-#statusMessage.running {
+
+#statusMessage.orange {
     background-color: var(--color-orange);
-    color: var(--color-primary-white);
+    color: var(--color-primary-white); 
 }
-#statusMessage.error {
+
+#statusMessage.red {
     background-color: var(--color-vermilion);
     color: var(--color-primary-white);
 }
-#statusMessage.success {
-    background-color: var(--color-green);
-    color: var(--color-primary-white);
-}
 
 
-/* Sidebar Navigation */
+/* Sidebar */
 .sidebar {
-    height: 100%;
-    width: 0;
-    position: fixed;
-    z-index: 1000;
-    top: 0;
-    left: 0;
-    background-color: var(--color-tertiary-dark);
-    overflow-x: hidden;
-    transition: 0.5s;
-    padding-top: var(--spacing-xxxl);
-    box-shadow: var(--shadow-sidebar);
+    height: 100%; /* 높이를 100%로 설정 */
+    width: 0; /* 초기 너비를 0으로 설정 (숨김) */
+    position: fixed; /* 화면에 고정 */
+    z-index: 1000; /* 다른 요소들 위에 표시 */
+    top: 0; /* 상단에서 0px 위치 */
+    left: 0; /* 왼쪽에서 0px 위치 */
+    background-color: var(--color-tertiary-dark); /* 사이드바 배경색 - 세 번째 색상 (어둡게) */
+    overflow-x: hidden; /* 가로 스크롤 숨김 */
+    transition: 0.5s; /* 너비 변화에 애니메이션 효과 적용 */
+    padding-top: var(--spacing-xxxl); /* 상단 내부 여백 */
+    box-shadow: var(--shadow-sidebar); /* 사이드바 그림자 효과 */
 }
 
 .sidebar a {
-    padding: var(--spacing-md) 1.5625rem var(--spacing-md) 1.875rem;
-    text-decoration: none;
-    font-size: var(--font-size-lg);
-    color: var(--color-primary-white);
-    display: block;
-    transition: 0.3s;
-    border-bottom: var(--border-thin) solid var(--color-tertiary-dark);
+    padding: var(--spacing-md) 1.5625rem var(--spacing-md) 1.875rem; /* 링크 내부 여백 */
+    font-size: var(--font-size-lg); /* 링크 텍스트 크기 */
+    color: var(--color-primary-white); /* 링크 텍스트 색상 (흰색) */
+    display: block; /* 블록 요소로 표시 */
+    transition: 0.3s; /* 색상 변화에 애니메이션 효과 적용 */
+    border-bottom: var(--border-thin) solid var(--color-tertiary-dark); /* 하단 경계선 */
 }
+
 .sidebar a:last-child {
-    border-bottom: none;
+    border-bottom: none; /* 마지막 링크는 하단 경계선 없음 */
 }
+
 .sidebar a:hover,
 .sidebar a.active {
-    color: var(--color-primary-white);
-    background-color: #3f5b75;
+    color: var(--color-primary-white); /* 마우스 오버 또는 활성화 시 텍스트 색상 (흰색) */
+    background-color: #3f5b75; /* 마우스 오버 또는 활성화 시 배경색 */
 }
+
 .sidebar__close-button {
-    position: absolute;
-    top: var(--spacing-md);
-    right: 1.5625rem;
-    font-size: var(--font-size-h2); /* X 버튼 아이콘 크기 유지 */
-    margin-left: 3.125rem;
-    color: var(--color-primary-white);
-    cursor: pointer;
+    position: absolute; /* 절대 위치 지정 */
+    top: var(--spacing-md); /* (수정) 헤더의 높이와 비슷하게, 또는 닫기 버튼이 적절히 보이도록 조절 */
+    right: var(--spacing-md); /* (수정) 오른쪽 여백을 적절히 조절 */
+    font-size: var(--font-size-h1); /* 닫기 버튼 아이콘 크기 (필요 시 var(--font-size-h2) 등으로 조절) */
+    color: var(--color-primary-white); /* 닫기 버튼 아이콘 색상 (흰색) */
+    cursor: pointer; /* 마우스 오버 시 포인터 커서로 변경 */
 }
 
-/* --- 추가: 사이드바 비활성화 상태 스타일 --- */
-.sidebar.sidebar-disabled {
-    pointer-events: none; /* 클릭 이벤트 완전히 비활성화 */
-    opacity: 0.6; /* 시각적으로 비활성화된 것처럼 흐리게 표시 */
+.sidebar__close-button i {
+    font-size: var(--font-size-h1); /* h1 크기 또는 더 크게 조정 */
+    line-height: 1; /* 아이콘이 텍스트 베이스라인에 맞춰지지 않도록 조절 */
 }
 
-/* 사이드바가 비활성화되었을 때 내부 링크 스타일 */
-.sidebar.sidebar-disabled a {
-    color: var(--color-gray); /* 링크 텍스트를 회색으로 변경 */
-    cursor: not-allowed; /* 마우스 커서를 '금지' 아이콘으로 변경 */
-    background-color: transparent; /* 배경색 변화 없도록 */
-}
 
-.sidebar.sidebar-disabled a:hover {
-    text-decoration: none; /* hover 시 밑줄 제거 */
-}
 
-/* ------------------------------------ */
-/* Main Content Area (메인 콘텐츠 영역) */
-/* ------------------------------------ */
+/* ----------------------------- */
+/* Main 영역 */ /* 메인 콘텐츠 영역 */
+/* ----------------------------- */
 .main {
-    flex-grow: 1;
-    transition: margin-left .5s;
-    padding: var(--spacing-lg);
-    padding-bottom: 6.25rem;
-    background-color: var(--color-secondary-white);
-    color: var(--color-primary-dark);
+    flex-grow: 1; /* 남은 공간을 모두 차지하여 확장 */
+    transition: margin-left .5s; /* 왼쪽 여백 변화에 애니메이션 효과 적용 */
+    padding: var(--spacing-lg); /* 내부 여백 */
+    background-color: var(--color-secondary-white); /* 배경색 - 두 번째 흰색 계열 */
+    color: var(--color-primary-dark); /* 텍스트 색상 - 주 색상 (어둡게) */
 }
-
-.main.main-shifted {
-    margin-left: 15.625rem;
-}
-
 
 .main__module-container {
-    max-width: 75rem;
-    margin: var(--spacing-lg) auto;
-    background: var(--color-primary-white);
-    padding: var(--spacing-xl);
-    border-radius: var(--border-radius-large);
-    box-shadow: var(--shadow-default);
-    min-height: 25rem;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    color: var(--color-default-text);
+    max-width: 75rem; /* 최대 너비 */
+    margin: var(--spacing-lg) auto; /* 상단/하단 여백 및 좌우 자동 마진으로 가운데 정렬 */
+    background: var(--color-primary-white); /* 배경색 (흰색) */
+    padding: var(--spacing-xl); /* 내부 여백 */
+    border-radius: var(--border-radius-large); /* 둥근 모서리 */
+    box-shadow: var(--shadow-default); /* 기본 그림자 효과 */
+    min-height: 25rem; /* 최소 높이 */
+    display: flex; /* Flexbox 레이아웃 사용 */
+    justify-content: center; /* 가로 가운데 정렬 */
+    align-items: center; /* 세로 가운데 정렬 */
+    color: var(--color-default-text); /* 기본 텍스트 색상 */
 }
+
 .main__module-container p {
-    font-size: var(--font-size-xxl);
-    color: var(--color-muted-text);
+    font-size: var(--font-size-md); /* 텍스트 크기 */
+    color: var(--color-muted-text); /* 흐린 텍스트 색상 */
 }
 
-.main__module-container.module-loaded {
-    display: block;
-    text-align: left;
-}
-.main__module-container.module-loaded p {
-    display: none;
-}
-
-
-/* Specific Module Content Styling (for dynamically loaded content) */
-.module-content h1 {
-    color: var(--color-primary-dark);
-    text-align: center;
-    margin-bottom: var(--spacing-xl);
-    font-size: var(--font-size-h2);
-}
-
-/* ------------------------------------ */
-/* Bottom Bar Section (하단 바 영역) */
-/* ------------------------------------ */
+/* ----------------------------- */
+/* Bottom Bar (하단 입력 영역) */ /* 하단 바 영역 */
+/* ----------------------------- */
 .bottom-bar {
-    background-color: var(--color-secondary-dark);
-    color: var(--color-primary-white);
-    padding: var(--spacing-md) var(--spacing-lg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--spacing-lg);
-    box-shadow: var(--shadow-default);
-    position: sticky;
-    bottom: 0;
-    width: 100%;
-    box-sizing: border-box;
-    z-index: 998;
-    flex-wrap: wrap;
+    background-color: var(--color-secondary-dark); /* 하단 바 배경색 - 두 번째 색상 (어둡게) */
+    color: var(--color-primary-white); /* 하단 바 텍스트 색상 (흰색) */
+    padding: var(--spacing-md) var(--spacing-lg); /* 내부 여백 */
+    display: flex; /* Flexbox 레이아웃 사용 */
+    align-items: center; /* 세로 중앙 정렬 */
+    justify-content: center; /* 가로 가운데 정렬 */
+    gap: var(--spacing-lg); /* 아이템 간 간격 */
+    box-shadow: var(--shadow-default); /* 기본 그림자 효과 */
+    position: sticky; /* 스크롤 시 하단에 고정 */
+    bottom: 0; /* 하단에서 0px 위치에 고정 */
+    width: 100%; /* 너비 100% */
+    box-sizing: border-box; /* 패딩과 보더를 너비와 높이에 포함 */
+    z-index: 998; /* 다른 요소들 위에 표시 (헤더보다 낮게) */
+    flex-wrap: wrap; /* 아이템들이 넘칠 경우 줄바꿈 허용 */
 }
 
 .bottom-bar__ip,
-.bottom-bar__port, /* Port 입력 필드 추가 */
+.bottom-bar__port,
 .bottom-bar__target {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
+    display: flex; /* Flexbox 레이아웃 사용 */
+    align-items: center; /* 세로 중앙 정렬 */
+    gap: var(--spacing-sm); /* 아이템 간 간격 */
 }
 
 .bottom-bar__target {
-    margin-left: var(--spacing-xl);
+    margin-left: var(--spacing-xl); /* 타겟 입력 영역 왼쪽 외부 여백 */
 }
 
 .ip__label,
-.port__label, /* Port 레이블 추가 */
+.port__label,
 .target__label {
-    font-size: var(--font-size-base);
-    font-weight: var(--font-weight-bold);
-    white-space: nowrap;
+    font-size: var(--font-size-base); /* 레이블 텍스트 크기 */
+    font-weight: var(--font-weight-bold); /* 레이블 텍스트 굵기 */
+    white-space: nowrap; /* 텍스트 줄바꿈 방지 */
 }
 
 .ip__input,
-.port__input, /* Port 입력 필드 추가 */
+.port__input,
 .target__input {
-    background-color: var(--color-primary-white);
-    color: var(--color-default-text);
-    border: var(--border-thin) solid var(--color-tertiary-white);
-    border-radius: var(--border-radius-medium);
-    padding: 0.5rem 0.75rem;
-    font-size: var(--font-size-base);
-    flex-grow: 1;
-    min-width: 9.375rem;
-    max-width: 15.625rem;
+    background-color: var(--color-primary-white); /* 입력 필드 배경색 (흰색) */
+    color: var(--color-default-text); /* 입력 필드 텍스트 색상 */
+    border: var(--border-thin) solid var(--color-tertiary-white); /* 입력 필드 테두리 */
+    border-radius: var(--border-radius-medium); /* 입력 필드 둥근 모서리 */
+    padding: 0.5rem 0.75rem; /* 입력 필드 내부 여백 */
+    font-size: var(--font-size-base); /* 입력 필드 글꼴 크기 */
+    flex-grow: 1; /* 남은 공간을 차지하여 확장 */
+    min-width: 9.375rem; /* 최소 너비 */
+    max-width: 15.625rem; /* 최대 너비 */
 }
 
-/* Port 입력 필드 너비 조정 */
 .port__input {
-    width: 4rem; /* 고정 너비 지정 */
-    min-width: 4rem; /* 최소 너비 */
-    max-width: 4rem; /* 최대 너비 */
+    width: 4rem; /* 포트 입력 필드 너비 고정 */
+    min-width: 4rem; /* 포트 입력 필드 최소 너비 */
+    max-width: 4rem; /* 포트 입력 필드 최대 너비 */
 }
 
-
-/* 핵심 수정: disabled된 input의 스타일 */
+/* ✅ 비활성화 상태 입력 필드 */ /* 비활성화된 입력 필드 스타일 */
 .ip__input:disabled,
-.port__input:disabled, /* Port 입력 필드 disabled 스타일 추가 */
+.port__input:disabled,
 .target__input:disabled {
-    background-color: var(--color-button-disabled);
-    color: var(--color-gray);
-    cursor: not-allowed;
-    opacity: 0.8;
+    background-color: var(--color-button-disabled); /* 비활성화 시 배경색 */
+    color: var(--color-gray); /* 비활성화 시 텍스트 색상 */
+    cursor: not-allowed; /* 마우스 커서 변경 (금지) */
+    opacity: 0.8; /* 투명도 조절 */
 }
 
-.ip__checkbox {
-    width: 1.125rem;
-    height: 1.125rem;
-    accent-color: var(--color-green);
+/* ✅ 자동 체크박스 스타일 */ /* 자동 체크박스 스타일 */
+#autoCheckbox {
+    transform: scale(1.2); /* 체크박스 크기 확대 */
+    accent-color: var(--color-default-link); /* 체크박스 강조 색상 */
+    cursor: pointer; /* 마우스 오버 시 포인터 커서로 변경 */
 }
 
-.ip__checkbox:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
+#autoCheckbox:disabled {
+    opacity: 0.6; /* 비활성화 시 투명도 조절 */
+    cursor: not-allowed; /* 마우스 커서 변경 (금지) */
 }
 
-.bottom-bar__ip.disabled-state { /* JavaScript에서 이 클래스를 추가할 것을 가정 */
-    opacity: 0.7;
-    pointer-events: none; /* 클릭 이벤트 방지 */
-    color: var(--color-gray); /* 텍스트 색상도 회색으로 */
+/* ✅ 실행/중지 버튼 스타일 (HTML과 일치) */ /* 실행/중지 버튼 스타일 */
+.bottom-bar__start-button,
+.bottom-bar__stop-button {
+    padding: var(--spacing-sm) var(--spacing-lg); /* 버튼 내부 여백 */
+    border: none; /* 버튼 테두리 없음 */
+    border-radius: var(--border-radius-medium); /* 둥근 모서리 */
+    cursor: pointer; /* 마우스 오버 시 포인터 커서로 변경 */
+    font-size: var(--font-size-base); /* 글꼴 크기 */
+    font-weight: var(--font-weight-bold); /* 글꼴 굵기 */
+    transition: background-color 0.3s ease; /* 배경색 변화에 애니메이션 효과 적용 */
+    white-space: nowrap; /* 텍스트 줄바꿈 방지 */
 }
 
-
-/* 실행/중지 버튼 공통 스타일 및 개별 스타일 */
-.bottom-bar__button-start,
-.bottom-bar__button-stop {
-    padding: var(--spacing-sm) var(--spacing-lg);
-    border: none;
-    border-radius: var(--border-radius-medium);
-    cursor: pointer;
-    font-size: var(--font-size-base);
-    font-weight: var(--font-weight-bold);
-    transition: background-color 0.3s ease;
-    white-space: nowrap;
+.bottom-bar__start-button {
+    background-color: var(--color-green); /* 실행 버튼 배경색 (초록) */
+    color: var(--color-primary-white); /* 실행 버튼 텍스트 색상 (흰색) */
 }
 
-.bottom-bar__button-start {
-    background-color: var(--color-green);
-    color: var(--color-primary-white);
-}
-.bottom-bar__button-start:hover {
-    background-color: var(--color-green-hover);
+.bottom-bar__start-button:hover {
+    background-color: var(--color-green-hover); /* 실행 버튼 마우스 오버 시 배경색 */
 }
 
-.bottom-bar__button-stop {
-    background-color: var(--color-red);
-    color: var(--color-primary-white);
-}
-.bottom-bar__button-stop:hover {
-    background-color: var(--color-red-hover);
+.bottom-bar__stop-button {
+    background-color: var(--color-red); /* 중지 버튼 배경색 (빨강) */
+    color: var(--color-primary-white); /* 중지 버튼 텍스트 색상 (흰색) */
 }
 
-/* 비활성화 상태 */
-.bottom-bar__button-start:disabled,
-.bottom-bar__button-stop:disabled {
-    background-color: var(--color-button-disabled);
-    cursor: not-allowed;
-    opacity: 0.7;
+.bottom-bar__stop-button:hover {
+    background-color: var(--color-red-hover); /* 중지 버튼 마우스 오버 시 배경색 */
 }
 
+.bottom-bar__start-button:disabled,
+.bottom-bar__stop-button:disabled {
+    background-color: var(--color-button-disabled); /* 비활성화 시 배경색 */
+    cursor: not-allowed; /* 마우스 커서 변경 (금지) */
+    opacity: 0.7; /* 투명도 조절 */
+}
+
+/* ----------------------------- */
+/* 기타 유틸리티 */ /* 기타 유틸리티 */
+/* ----------------------------- */
 pre {
-    background-color: var(--color-secondary-white);
-    padding: var(--spacing-md);
-    border-radius: var(--border-radius-medium);
-    overflow-x: auto;
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    max-height: 25rem;
-    font-size: var(--font-size-sm);
+    background-color: var(--color-secondary-white); /* 코드 블록 배경색 */
+    padding: var(--spacing-md); /* 코드 블록 내부 여백 */
+    border-radius: var(--border-radius-medium); /* 코드 블록 둥근 모서리 */
+    overflow-x: auto; /* 가로 스크롤 허용 */
+    white-space: pre-wrap; /* 공백 및 줄바꿈 유지 */
+    word-wrap: break-word; /* 긴 단어 줄바꿈 */
+    max-height: 25rem; /* 최대 높이 */
+    font-size: var(--font-size-sm); /* 글꼴 크기 */
 }
 
-/* ------------------------------------ */
-/* Responsive Design Adjustments (반응형 디자인) */
-/* ------------------------------------ */
-@media (max-width: 48rem) {
+/* ----------------------------- */
+/* 반응형 디자인 */ /* 반응형 디자인 */
+/* ----------------------------- */
+@media (max-width: 48rem) { /* 화면 너비가 48rem 이하일 때 적용 */
     .header__logo {
-        font-size: 1.5rem;
+        font-size: 1.5rem; /* 로고 글꼴 크기 변경 */
     }
     .header__status {
-        font-size: 0.8rem;
-        min-width: unset;
-        width: auto;
-        white-space: normal;
-        margin-left: var(--spacing-sm);
+        font-size: 0.8rem; /* 상태 표시 글꼴 크기 변경 */
+        min-width: unset; /* 최소 너비 제한 해제 */
+        width: auto; /* 너비 자동 설정 */
+        white-space: normal; /* 줄바꿈 허용 */
+        margin-left: var(--spacing-sm); /* 왼쪽 외부 여백 변경 */
     }
-    /* #statusMessage에 대한 반응형 조정 */
     #statusMessage {
-        min-width: unset; /* 반응형에서 최소 너비 제한 해제 */
+        min-width: unset; /* 상태 메시지 최소 너비 제한 해제 */
     }
     .header__hamburger-menu {
-        font-size: 1.8rem;
-        margin-right: var(--spacing-sm);
+        font-size: 1.8rem; /* 햄버거 메뉴 아이콘 크기 변경 */
+        margin-right: var(--spacing-sm); /* 햄버거 메뉴 아이콘 오른쪽 외부 여백 변경 */
     }
     .sidebar {
-        padding-top: var(--spacing-xxl);
+        padding-top: var(--spacing-xxl); /* 사이드바 상단 내부 여백 변경 */
     }
     .sidebar a {
-        font-size: 1rem;
-        padding: 0.75rem 1.25rem 0.75rem 1.5625rem;
-    }
-    .sidebar__close-button {
-        font-size: var(--font-size-h2); /* 반응형에서도 크기 유지 */
+        font-size: 1rem; /* 사이드바 링크 글꼴 크기 변경 */
+        padding: 0.75rem 1.25rem 0.75rem 1.5625rem; /* 사이드바 링크 내부 여백 변경 */
     }
     .main {
-        padding: var(--spacing-md);
-        padding-bottom: 5.625rem;
+        padding: var(--spacing-md); /* 메인 영역 내부 여백 변경 */
+        padding-bottom: 5.625rem; /* 메인 영역 하단 내부 여백 변경 */
     }
     .main__module-container {
-        padding: var(--spacing-lg);
+        padding: var(--spacing-lg); /* 모듈 컨테이너 내부 여백 변경 */
     }
     .bottom-bar {
-        flex-direction: column;
-        align-items: stretch;
-        gap: var(--spacing-sm);
-        padding: var(--spacing-sm);
+        flex-direction: column; /* 하단 바 아이템들을 세로 방향으로 정렬 */
+        align-items: stretch; /* 아이템들을 가로로 늘림 */
+        gap: var(--spacing-sm); /* 아이템 간 간격 변경 */
+        padding: var(--spacing-sm); /* 하단 바 내부 여백 변경 */
     }
     .bottom-bar__ip,
-    .bottom-bar__port, /* 반응형에서도 Port 필드 포함 */
+    .bottom-bar__port,
     .bottom-bar__target {
-        flex-direction: column;
-        align-items: stretch;
-        width: 100%;
-        margin-left: 0;
+        flex-direction: column; /* IP, Port, Target 영역 아이템들을 세로 방향으로 정렬 */
+        align-items: stretch; /* 아이템들을 가로로 늘림 */
+        width: 100%; /* 너비 100% */
+        margin-left: 0; /* 왼쪽 외부 여백 제거 */
     }
     .ip__input,
-    .port__input, /* Port 입력 필드 반응형 너비 조정 */
+    .port__input,
     .target__input {
-        max-width: unset;
-        width: 100%;
+        max-width: unset; /* 최대 너비 제한 해제 */
+        width: 100%; /* 너비 100% */
     }
-    /* 반응형에서 Port 입력 필드의 고정 너비 해제 */
     .port__input {
-        width: 100%;
-        min-width: unset;
-        max-width: unset;
+        width: 100%; /* 포트 입력 필드 너비 100% */
+        min-width: unset; /* 최소 너비 제한 해제 */
+        max-width: unset; /* 최대 너비 제한 해제 */
     }
-
+    .bottom-bar__start-button,
+    .bottom-bar__stop-button {
+        width: 100%; /* 버튼 너비 100% */
+    }
+    #autoCheckbox {
+        transform: scale(1.1); /* 자동 체크박스 크기 약간 줄임 */
+    }
 }

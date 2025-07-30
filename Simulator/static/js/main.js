@@ -2,18 +2,92 @@
 
 console.debug("main.js 파일 로드 및 실행 시작");
 
-const DEFAULT_IP_VALUE = '0.0.0.0';
-const DEFAULT_PORT_VALUE = '1024';
+const DEFAULT_IP = '0.0.0.0';
+const DEFAULT_PORT = '1024';
 
-// --- 추가: 시뮬레이션 상태를 추적하는 변수 ---
-let isSimulationRunning = false; 
+let isRun = false;
 
 function openNav() { //Sidebar 열기
     document.getElementById("sidebar").style.width = "12.5rem";
 }
 
 function closeNav() { //Sidebar 닫기
-    document.getElementById("sidebar").style.width = "0";
+    document.getElementById("sidebar").style.width = "0rem";
+}
+
+// 페이지 우측 상단 Status 업데이트
+function updateStatus(statusText, statusType = 'green') {
+    const statusMessage = document.getElementById('statusMessage'); 
+
+    if (statusMessage) {
+        statusMessage.textContent = statusText;
+        statusMessage.classList.remove('green', 'orange', 'red');
+        statusMessage.classList.add(statusType);
+    }
+}
+
+function normalizeIP(IP, isBlur = false) { //IP 보정
+    const newIP = [];
+
+    for (let i = 0; i < IP.length; i++) {
+        let octet = IP[i];
+
+        if (octet === '') { //4자리 유지 (빈 공간 유지)
+            newIP.push('');
+            continue;
+        }
+
+        if (octet.length > 1 && octet.startsWith('0')) { //한 자리 이상 0 입력
+            octet = String (parseInt(octet, 10)); //0 제거
+        }
+
+        let num = parseInt(octet, 10);
+        if (isNaN(num)) num = 0;
+
+        octet = String(Math.min(255, Math.max(0, num))); //0~255 범위 확인
+
+        newIP.push(octet);
+    }
+
+    if (isBlur) {
+        while (newIP.length < 4) { //4자리 미만인 경우
+            newIP.push('0');
+        }
+    }
+
+    return newIP.slice(0, 4);
+}
+
+function handleIpInput(event) { //IP 실시간 입력 보정
+    let value = event.target.value.replace(/[^0-9.]/g, ''); //숫자, . 외 문자 제거
+
+    const IP = value.split('.');
+    const newIP = normalizeIP(IP);
+   
+    event.target.value = newIP.join('.'); //IP 값 반환
+}
+
+function handleIpBlur(event) { //IP 입력 후 보정 (Blur 경우)
+    let value = event.target.value.trim();
+
+    if (value === '') { //아무것도 입력하지 않은 경우
+        event.target.value = DEFAULT_IP;
+        return;
+    }
+
+    if (value.endsWith('.')) { //마지막에 .으로 끝난 경우
+        value = value.slice(0, -1);
+    }
+
+    const IP = value.split('.'); // . 을 기준으로 배열 생성
+    const newIP = normalizeIP(IP, true);
+
+    event.target.value = newIP.join('.'); //IP 값 반환
+}
+
+function isValidIp(ip) { //IP 형식 유효성 검사
+    const IPv4 = /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+    return IPv4.test(ip);
 }
 
 function generateRandomIp() { //랜덤 IP 생성
@@ -24,172 +98,202 @@ function generateRandomIp() { //랜덤 IP 생성
     return octets.join('.');
 }
 
+function isValidPort(port) { //Port 유효성 검사
+    const portNum = parseInt(port, 10);
+
+    return !isNaN(portNum) && portNum >= 0 && portNum <= 65535;
+}
+
+function handlePortInput(event) { //Prot 실시간 입력 보정
+    let port = event.target.value.replace(/[^0-9]/g, ''); //숫자만 허용
+    let num = parseInt(port, 10);
+
+    if (isNaN(num)) { //숫자가 아닐 경우
+        port = '';
+    } else if (num < 0) { //0보다 작을 경우
+        port = '0'; 
+    } else if (num > 65535) { //65535 보다 클 경우
+        port = '65535';
+    } else if (port.length > 1 && port.startsWith('0')) { //한 자리 이상 0 입력
+        port = String(parseInt(port, 10)); //0 제거
+    }
+    
+    event.target.value = port;
+}
+
+function handlePortBlur(event) { //Port 입력 후 보정 (Blur 경우)
+    if (event.target.value.trim() === '') {
+        event.target.value = DEFAULT_PORT;
+    }
+}
+
 function generateRandomPort() { //랜덤 Port 생성 (Well-Known Port 제외)
     const minPort = 1024;
     const maxPort = 65535;
     return String(Math.floor(Math.random() * (maxPort - minPort + 1)) + minPort);
 }
 
-// 페이지 우측 상단 Status 업데이트
-function updateStatus(statusText, statusType = 'idle') {
-    const statusMessage = document.getElementById('statusMessage'); 
+//IP, Port, 체크박스 활성화/비활성화 관리
+function setIpPortCheckboxState(autoCheckbox, ipInput, portInput, targetInput, isRun) {
+    if (autoCheckbox) autoCheckbox.disabled = isRun; //Checkbox
+    if (targetInput) targetInput.disabled = isRun; //Target
 
-    if (statusMessage) {
-        statusMessage.textContent = statusText;
-        statusMessage.classList.remove('idle', 'running', 'success', 'error');
-        statusMessage.classList.add(statusType);
+    const inputDisable = (autoCheckbox && autoCheckbox.checked) || isRun; 
+    //입력 필드 (IP, Port)
+    if (ipInput) ipInput.disabled = inputDisable; 
+    if (portInput) portInput.disabled = inputDisable;
+
+    if (!isRun && autoCheckbox && autoCheckbox.checked) {
+        if (ipInput) ipInput.value = DEFAULT_IP;
+        if (portInput) portInput.value = DEFAULT_PORT;
     }
 }
 
-function isValidIp(ip) { //IP 유효성 검사
-    const ipv4Regex = /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-    return ipv4Regex.test(ip);
+//시작, 중지 버튼 활성화 여부 결정
+function setButtonState(startButton, stopButton, isRun) {
+    if (startButton) startButton.disabled = isRun;
+    if (stopButton) stopButton.disabled = !isRun;
 }
 
-function isValidPort(port) { //Port 유효성 검사
-    const portNum = parseInt(port, 10);
-    return !isNaN(portNum) && portNum >= 0 && portNum <= 65535;
-}
+//햄버거 메뉴 상테 제어
+function setHamburgerMenuState(isRun) {
+    const hamburgerMenu = document.querySelector('.header__hamburger-menu');
+    const sidebar = document.getElementById('sidebar');
 
-function handleIpInput(event) { //IP 입력 필드 값 보정
-    let value = event.target.value;
-    value = value.replace(/[^0-9.]/g, ''); //숫자, 점(.) 외 문자 제거
-
-    const IP = value.split('.'); // IP라는 변수명 유지
-    let newIP = [];
-
-    for (let i = 0; i < IP.length; i++) {
-        let octet = IP[i]; // 루프 내에서는 'octet'으로 변경하여 상위 'IP' 변수와 충돌 방지
-
-        // 0 제거
-        if (octet.length > 1 && octet.startsWith('0')) {
-            octet = String(parseInt(octet, 10));
-        }
-
-        if (octet === '') { 
-            newIP.push(octet);
-            continue;
-        }
-
-        let num = parseInt(octet, 10);
-        if (num > 255) { //255 넘을 경우
-            octet = '255';
-        }
-        newIP.push(octet);
-    }
-    
-    if (newIP.length > 4) { 
-        newIP = newIP.slice(0, 4);
+    if (hamburgerMenu) {
+        hamburgerMenu.classList.toggle('disabled', isRun); //비활성화 스타일 적용
+        hamburgerMenu.style.pointerEvents = isRun ? 'none' : ''; //마우스 이벤트 반응 결정
+        hamburgerMenu.style.cursor = isRun ? 'not-allowed' : ''; //마우스 커서 변경
     }
 
-    event.target.value = newIP.join('.');
+    if (isRun && sidebar && sidebar.style.width !== '0rem') {
+        closeNav();
+    }
 }
 
-function handleIpBlur(event) {
-    let value = event.target.value.trim();
-    if (value === '') {
-        event.target.value = DEFAULT_IP_VALUE;
+//사이드바 네비게이션 초기화 및 제어
+function sidebarNavigation(moduleLinker, displayArea) {
+    const initModule = document.querySelector('.sidebar a.active'); //활성화 모듈 확인
+
+    if (initModule) { //활성화 모듈이 있는 경우 해당 모듈 로드
+        moduleLoader(initModule.dataset.module, displayArea);
+    }
+
+    moduleLinker.forEach(link => {
+        link.addEventListener('click', async (event) => {
+            event.preventDefault(); //기본 페이지 이동 방지
+
+            moduleLinker.forEach(l => l.classList.remove('active')); //active 제거
+            event.target.classList.add('active'); //클릭 된 곳에 active 활성화
+
+            await moduleLoader(event.target.dataset.module, displayArea); //클릭 된 모듈 로드
+
+            closeNav();
+        });
+    });
+}
+
+//module 로드 및 스크립트 처리
+async function moduleLoader(moduleName, displayArea) {
+    try {
+        updateStatus('LOADING', 'orange'); 
+
+        const response = await fetch(`/modules/${moduleName}`); //module data 요청
+
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`); //응답 상태 확인
+
+        const html = await response.text(); //응답 부분 파싱
+        displayArea.innerHTML = html; //HTML 콘텐츠 삽입
+
+        const scripts = displayArea.querySelectorAll('script'); //script 태그 찾기
+
+        scripts.forEach(oldScript => {
+            const newScript = document.createElement('script');
+
+            Array.from(oldScript.attributes).forEach(attr => { //기존 script 속성 복사
+                newScript.setAttribute(attr.name, attr.value);
+            });
+
+            newScript.textContent = oldScript.textContent; //스크립트 내용 복사
+
+            oldScript.remove(); //기존 스크립트 태그 제거
+            displayArea.appendChild(newScript); //새로운 스크립트 태그 DOM에 삽입
+        });
+
+        console.debug(`모듈 '${moduleName}' 로드 완료.`);
+        updateStatus('IDLE', 'green');
+    } catch (error) {
+        console.error(`모듈 '${moduleName}' 로드 실패:`, error);
+        displayArea.innerHTML = `<p style="color: red;">모듈 '${moduleName}'을(를) 로드하는 데 실패했습니다.<br>:${error.message}</p>`;
+        updateStatus('ERROR', 'red');
+    }
+}
+
+//IP, Port 설정 토글 처리
+function autoIpPortToggle(autoCheckbox, ipInput, portInput, targetInput) {
+    autoCheckbox.addEventListener('change', () => {
+        setIpPortCheckboxState(autoCheckbox, ipInput, portInput, targetInput, false);
+    });
+}
+
+//실행 버튼 클릭
+function startButtonClick(autoCheckbox, ipInput, portInput, targetInput, startButton, stopButton) {
+    console.debug("실행 버튼 클릭");
+
+    let currentIp, currentPort;
+
+    if (autoCheckbox.checked) { //자동 체크되어 있는 경우
+        ipInput.value = generateRandomIp();
+        portInput.value = generateRandomPort();
+    }
+
+    currentIp = ipInput.value;
+    currentPort = portInput.value;
+
+    console.debug(`IP: ${currentIp} / Port: ${currentPort}`);
+
+    if (!isValidIp(currentIp) || !isValidPort(currentPort)) {
+        console.warn("유효한 값(IP 주소, Port 번호)을 입력해주세요.");
+        updateStatus('ERROR', 'red');
         return;
     }
 
-    if (value.endsWith('.')) {
-        value = value.slice(0, -1); // 마지막에 .으로 끝나면 제거
-    }
+    isRun = true; 
+    updateStatus('RUNNING', 'orange');
 
-    const IP = value.split('.'); // IP라는 변수명 유지
-    while (IP.length < 4) {
-        IP.push('0'); // 4개의 옥텟이 되도록 0으로 채움
-    }
-    const formattedIP = IP.map(octet => { // formattedIP로 변경, 루프 내에서는 'octet'으로 변경
-        if (octet === '') return '0';
-        
-        // blur 시에도 선행 0 제거 로직 추가
-        if (octet.length > 1 && octet.startsWith('0')) {
-            octet = String(parseInt(octet, 10));
-        }
-
-        let num = parseInt(octet, 10);
-        return String(Math.min(255, Math.max(0, num))); // 0-255 범위 유지
-    });
-    event.target.value = formattedIP.join('.');
+    //비활성화 설정
+    setButtonState(startButton, stopButton, isRun);
+    setIpPortCheckboxState(autoCheckbox, ipInput, portInput, targetInput, isRun)
+    setHamburgerMenuState(isRun); //햄버거 메뉴 잠금
 }
 
-/**
- * Port 입력 필드의 실시간 값을 보정합니다. (숫자만 허용, 0-65535 범위 제한)
- * @param {Event} event - input 이벤트 객체
- */
-function handlePortInput(event) {
-    let value = event.target.value;
-    value = value.replace(/[^0-9]/g, ''); // 숫자만 허용
+//중지 버튼 클릭
+function stopButtonClick(autoCheckbox, ipInput, portInput, targetInput, startButton, stopButton) {
+    console.debug("중지 버튼 클릭!");
 
-    let num = parseInt(value, 10);
-    if (isNaN(num)) {
-        value = ''; // 숫자가 아니면 빈 문자열
-    } else if (num < 0) {
-        value = '0';
-    } else if (num > 65535) {
-        value = '65535';
-    }
-    event.target.value = value;
-}
+    isRun = false;
 
-/**
- * Port 입력 필드에서 포커스를 잃었을 때 빈 값이면 기본값으로 설정합니다.
- * @param {Event} event - blur 이벤트 객체
- */
-function handlePortBlur(event) {
-    if (event.target.value.trim() === '') {
-        event.target.value = DEFAULT_PORT_VALUE;
-    }
-}
+    updateStatus('STOP', 'red');
 
-/**
- * IP/Port 입력 필드와 자동 체크박스의 활성화/비활성화 상태를 설정합니다.
- * @param {HTMLInputElement} autoCheckbox - 자동 설정 체크박스 요소
- * @param {HTMLInputElement} ipInput - IP 입력 필드 요소
- * @param {HTMLInputElement} portInput - Port 입력 필드 요소
- * @param {boolean} isDisabled - 활성화/비활성화 여부 (true면 비활성화)
- */
-function setIpPortInputsDisabledState(autoCheckbox, ipInput, portInput, isDisabled) {
-    if (autoCheckbox) { // autoCheckbox가 존재하는 경우에만 처리
-        autoCheckbox.disabled = isDisabled; // 체크박스 자체의 disabled 상태 설정
-        if (autoCheckbox.checked) { // '자동'이 체크되어 있으면 IP/Port 필드는 항상 비활성화
-            if (ipInput) ipInput.disabled = true;
-            if (portInput) portInput.disabled = true;
-        } else { // '자동'이 체크되어 있지 않으면 전달받은 isDisabled 값에 따름
-            if (ipInput) ipInput.disabled = isDisabled;
-            if (portInput) portInput.disabled = isDisabled;
-        }
-    } else { // autoCheckbox가 없는 경우 (수동 모드 가정)
-        if (ipInput) ipInput.disabled = isDisabled;
-        if (portInput) portInput.disabled = isDisabled;
-    }
-}
+    //활성화 설정
+    setButtonState(startButton, stopButton, isRun);
+    setIpPortCheckboxState(autoCheckbox, ipInput, portInput, targetInput, isRun)
 
-
-/**
- * 시작 및 중지 버튼의 활성화/비활성화 상태를 설정합니다.
- * @param {HTMLButtonElement} startButton - 시작 버튼 요소
- * @param {HTMLButtonElement} stopButton - 중지 버튼 요소
- * @param {boolean} isRunning - 시뮬레이션 실행 중 여부
- */
-function setButtonsState(startButton, stopButton, isRunning) {
-    if (startButton) startButton.disabled = isRunning;
-    if (stopButton) stopButton.disabled = !isRunning;
+    setHamburgerMenuState(isRun); //햄버거 메뉴 잠금
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    const moduleDisplayArea = document.getElementById('mainContent').querySelector('.main__module-container');
-    const sidebarLinks = document.querySelectorAll('.sidebar a[data-module]');
+    const mainContent = document.getElementById('mainContent').querySelector('.main__module-container');
+    const sidebarLink = document.querySelectorAll('.sidebar a[data-module]');
+    const autoCheckbox = document.getElementById('autoCheckbox');
 
-    const autoCheckbox = document.getElementById('auto');
-    const ipInput = document.getElementById('inputIP');
-    const portInput = document.getElementById('inputPort');
+    const ipInput = document.getElementById('ipInput');
+    const portInput = document.getElementById('portInput');
     const targetInput = document.getElementById('targetInput');
-    const startButton = document.querySelector('.bottom-bar__button-start');
-    const stopButton = document.querySelector('.bottom-bar__button-stop');
 
-    // --- IP/Port 입력 필드 이벤트 리스너 연결 ---
+    const startButton = document.querySelector('.bottom-bar__start-button');
+    const stopButton = document.querySelector('.bottom-bar__stop-button');
+
     if (ipInput) {
         ipInput.addEventListener('input', handleIpInput);
         ipInput.addEventListener('blur', handleIpBlur);
@@ -199,167 +303,27 @@ document.addEventListener('DOMContentLoaded', () => {
         portInput.addEventListener('blur', handlePortBlur);
     }
 
-    // --- 초기 모듈 로드 ---
-    const initialActiveLink = document.querySelector('.sidebar a.active');
-    if (initialActiveLink) {
-        loadModule(initialActiveLink.dataset.module);
-    } else {
-        const reconnaissanceLink = document.querySelector('.sidebar a[data-module="reconnaissance"]');
-        if (reconnaissanceLink) {
-            reconnaissanceLink.classList.add('active');
-            loadModule('reconnaissance');
-        }
-    }
+    sidebarNavigation(sidebarLink, mainContent)
 
-    // --- 사이드바 링크 클릭 이벤트 처리 ---
-    sidebarLinks.forEach(link => {
-        link.addEventListener('click', async (event) => {
-            // --- 수정: 시뮬레이션 실행 중이면 클릭 방지 ---
-            if (isSimulationRunning) {
-                event.preventDefault(); // 기본 링크 이동 방지
-                console.warn("시뮬레이션이 실행 중이므로 사이드바 메뉴를 변경할 수 없습니다.");
-                return; // 함수 종료
-            }
-            // --- 수정 끝 ---
-
-            event.preventDefault();
-            sidebarLinks.forEach(l => l.classList.remove('active'));
-            event.target.classList.add('active');
-            const moduleName = event.target.dataset.module;
-            await loadModule(moduleName);
-            closeNav();
-        });
-    });
-
-    // --- 모듈 로드 함수 ---
-    async function loadModule(moduleName) {
-        try {
-            updateStatus('LOADING...', 'running');
-            const response = await fetch(`/module/${moduleName}`);
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-            const html = await response.text();
-            moduleDisplayArea.innerHTML = html;
-            moduleDisplayArea.classList.add('module-loaded'); 
-            const scripts = moduleDisplayArea.querySelectorAll('script');
-            scripts.forEach(oldScript => {
-                const newScript = document.createElement('script');
-                Array.from(oldScript.attributes).forEach(attr => {
-                    newScript.setAttribute(attr.name, attr.value);
-                });
-                if (oldScript.textContent) {
-                    newScript.textContent = oldScript.textContent;
-                }
-                // 기존 스크립트 노드를 제거하고 새 스크립트 노드를 추가하여 실행 보장
-                if (oldScript.parentNode) {
-                    oldScript.parentNode.removeChild(oldScript);
-                }
-                moduleDisplayArea.appendChild(newScript);
-            });
-            console.debug(`모듈 '${moduleName}' 로드 및 스크립트 실행 완료.`);
-            updateStatus('IDLE', 'idle');
-        } catch (error) {
-            console.error(`모듈 '${moduleName}' 로드 실패:`, error);
-            moduleDisplayArea.innerHTML = `<p style="color: red;">모듈 '${moduleName}'을(를) 로드하는 데 실패했습니다: ${error.message}</p>`;
-            moduleDisplayArea.classList.remove('module-loaded'); 
-            updateStatus('ERROR', 'error');
-        }
-    }
-
-    // --- IP & Port "자동" 설정 로직 ---
-    if (autoCheckbox && ipInput && portInput) {
-        // '자동' 체크박스 변경 시 이벤트
+    if (autoCheckbox && ipInput && portInput && targetInput) {
         autoCheckbox.addEventListener('change', () => {
-            if (autoCheckbox.checked) {
-                ipInput.disabled = true;
-                portInput.disabled = true;
-                ipInput.value = DEFAULT_IP_VALUE;
-                portInput.value = DEFAULT_PORT_VALUE;
-            } else {
-                ipInput.value = DEFAULT_IP_VALUE;
-                portInput.value = DEFAULT_PORT_VALUE;
-                ipInput.disabled = false;
-                portInput.disabled = false;
-            }
-        });
-        
-        // 페이지 로드 시 '자동' 체크박스의 초기 상태에 따라 IP/Port 입력 필드 비활성화
-        setIpPortInputsDisabledState(autoCheckbox, ipInput, portInput, false); // 초기 상태는 비활성화 아님
-    }
+            setIpPortCheckboxState(autoCheckbox, ipInput, portInput, targetInput, isRun)
+        }
+);}
 
-    // --- 실행 버튼 관련 로직 ---
     if (startButton) {
         startButton.addEventListener('click', () => {
-            console.debug("실행 버튼 클릭!");
-            
-            let currentIp = ipInput.value;
-            let currentPort = portInput.value;
-
-            // '자동' 체크박스가 선택된 경우 IP/Port 자동 생성 및 반영
-            if (autoCheckbox && autoCheckbox.checked) {
-                currentIp = generateRandomIp();
-                currentPort = generateRandomPort();
-                ipInput.value = currentIp; // UI 반영
-                portInput.value = currentPort; // UI 반영
-                console.debug(`새로운 자동 IP 할당됨: ${currentIp}, Port: ${currentPort}`);
-            }
-
-            // 유효성 검사
-            if (!isValidIp(currentIp)) {
-                console.warn("입력 오류: 유효한 IP 주소 (예: 192.168.1.1)를 입력해주세요.");
-                updateStatus('ERROR: Invalid IP', 'error');
-                return;
-            }
-            if (!isValidPort(currentPort)) {
-                console.warn("입력 오류: 유효한 Port 번호 (0부터 65535 사이의 숫자)를 입력해주세요.");
-                updateStatus('ERROR: Invalid Port', 'error');
-                return;
-            }
-
-            // 유효성 검사 통과 후 실행 로직 시작
-            updateStatus('RUNNING', 'running');
-            setButtonsState(startButton, stopButton, true); // 시작 버튼 비활성화, 중지 버튼 활성화
-            
-            // --- 추가: 시뮬레이션 실행 상태 설정 및 사이드바 비활성화 ---
-            isSimulationRunning = true; // 시뮬레이션 실행 중으로 상태 변경
-            document.getElementById('sidebar').classList.add('sidebar-disabled'); // 사이드바에 disabled 클래스 추가
-            // --- 추가 끝 ---
-
-            // 입력 필드 비활성화
-            setIpPortInputsDisabledState(autoCheckbox, ipInput, portInput, true); // 실행 중일 때 모든 관련 입력 필드 비활성화
-            if (targetInput) targetInput.disabled = true; 
-            
-            // 여기에 실제 시뮬레이션 시작 로직 (예: fetch API 호출) 추가
-            // 예시: setTimeout으로 3초 후 완료 처리
-            // setTimeout(() => {
-            //     updateStatus('COMPLETED', 'success');
-            //     setButtonsState(startButton, stopButton, false); // 버튼 상태 초기화
-            //     setIpPortInputsDisabledState(autoCheckbox, ipInput, portInput, false); // IP/Port 입력 필드 활성화
-            //     if (targetInput) targetInput.disabled = false;
-            //     isSimulationRunning = false; // 시뮬레이션 종료 상태로 변경
-            //     document.getElementById('sidebar').classList.remove('sidebar-disabled'); // 사이드바 disabled 클래스 제거
-            // }, 3000);
+            startButtonClick(autoCheckbox, ipInput, portInput, targetInput, startButton, stopButton);
         });
     }
 
-    // --- 중지 버튼 관련 로직 ---
     if (stopButton) {
         stopButton.addEventListener('click', () => {
-            console.debug("중지 버튼 클릭!");
-            // 시뮬레이션 중지 로직 (백엔드 요청 등)
-            updateStatus('IDLE', 'idle');
-            setButtonsState(startButton, stopButton, false); // 시작 버튼 활성화, 중지 버튼 비활성화
-            setIpPortInputsDisabledState(autoCheckbox, ipInput, portInput, false); // IP/Port 입력 필드 활성화
-            if (targetInput) targetInput.disabled = false; // 타겟 입력 필드 활성화
-            
-            // --- 추가: 시뮬레이션 종료 상태 설정 및 사이드바 활성화 ---
-            isSimulationRunning = false; // 시뮬레이션 종료 상태로 변경
-            document.getElementById('sidebar').classList.remove('sidebar-disabled'); // 사이드바 disabled 클래스 제거
+            stopButtonClick(autoCheckbox, ipInput, portInput, targetInput, startButton, stopButton);
         });
     }
-    
-    // --- 초기 버튼 및 필드 상태 설정 ---
-    setButtonsState(startButton, stopButton, false); // 시작 버튼 활성화, 중지 버튼 비활성화
-    if (targetInput) targetInput.disabled = false;
-}); // DOMContentLoaded 이벤트 리스너 끝
+
+    setButtonState(startButton, stopButton, false); //버튼 초기화
+
+    if (targetInput) targetInput.disabled = false; //타겟 입력 활성화
+});

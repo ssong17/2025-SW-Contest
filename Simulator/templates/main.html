@@ -16,7 +16,7 @@
         </span>
         <div class="header__logo">Web Attack Simulator</div>
         <div class="header__status">Status: 
-            <span id="statusMessage">IDLE</span>
+            <span id="statusMessage">-</span>
         </div>
     </div>
 
@@ -40,21 +40,21 @@
     <div class="bottom-bar">
         <div class="bottom-bar__ip">
             <label class="ip__label" for="input-ip">IP: </label>
-            <input class="ip__input" type="text" id="inputIP" value="0.0.0.0">
+            <input class="ip__input" type="text" id="ipInput" value="0.0.0.0">
         </div>
         <div class="bottom-bar__port">
             <label class="port__label" for="input-ip">Port: </label>
-            <input class="port__input" type="text" id="inputPort" value="0">
+            <input class="port__input" type="text" id="portInput" value="0">
         </div>
-        <input class="checkbox" type="checkbox" id="auto" value="auto">자동
+        <input class="checkbox" type="checkbox" id="autoCheckbox" value="auto">자동
         
         <div class="bottom-bar__target">
             <label class="target__label" for="target-input">Target: </label>
             <input class="target__input" type="text" id="targetInput" value="http://localhost:3000/"> 
         </div>
            
-        <button class="bottom-bar__button-start" type="button">실행</button>
-        <button class="bottom-bar__button-stop" type="button">중지</button>
+        <button class="bottom-bar__start-button" type="button">실행</button>
+        <button class="bottom-bar__stop-button" type="button">중지</button>
     </div>
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
