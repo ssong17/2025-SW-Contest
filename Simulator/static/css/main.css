@@ -149,8 +149,6 @@ a:hover {
     line-height: 1; /* 아이콘이 텍스트 베이스라인에 맞춰지지 않도록 조절 */
 }
 
-
-
 /* ----------------------------- */
 /* Main 영역 */ /* 메인 콘텐츠 영역 */
 /* ----------------------------- */
@@ -174,11 +172,6 @@ a:hover {
     justify-content: center; /* 가로 가운데 정렬 */
     align-items: center; /* 세로 가운데 정렬 */
     color: var(--color-default-text); /* 기본 텍스트 색상 */
-}
-
-.main__module-container p {
-    font-size: var(--font-size-md); /* 텍스트 크기 */
-    color: var(--color-muted-text); /* 흐린 텍스트 색상 */
 }
 
 /* ----------------------------- */

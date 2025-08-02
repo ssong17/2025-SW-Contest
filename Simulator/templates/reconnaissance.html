@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>정찰 시뮬레이터</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/module.css') }}">
 </head>
 <body>
-    <div class="module module--reconnaissance">
+    <div class="module">
         <section class="module__header">
             <h2 class="module__title">Reconnaissance</h2>
             <p class="module__description">
@@ -18,104 +18,69 @@
             </p>
         </section>
 
-        <hr class="module__divider">
+        <hr class="divider">
 
-        <section class="module__configSection">
-            <h2 class="module__configTitle">Setting</h2> 
-            
-            <div class="module__configGroup">
-                <h3 class="module__subTitle">정찰 유형 선택:</h3>
-                <div class="module__configItem module__checkboxGroup">
-                    <input type="checkbox" id="reconHttp" value="http_reconnaissance" class="module__checkboxInput">
-                    <label for="reconHttp" class="module__checkboxLabel">HTTP Reconnaissance</label>
-                    <p class="module__checkboxDescription">웹 서버의 구성, 숨겨진 디렉토리 및 파일 등을 파악합니다.</p>
-                </div>
-                <div class="module__configItem module__checkboxGroup">
-                    <input type="checkbox" id="reconPortScan" value="port_scan" class="module__checkboxInput">
-                    <label for="reconPortScan" class="module__checkboxLabel">Port Scan</label>
-                    <p class="module__checkboxDescription">대상의 열린 네트워크 포트와 실행 중인 서비스를 식별합니다.</p>
-                </div>
+        <section class="config">
+            <h2 class="module__title">Setting</h2>
+            <p class="module__description">
+                수행 할 정찰 방식을 하나 이상 선택하세요. 각 방식은 각각 다른 측면을 탐색합니다.
+            </p>
 
-                <div id="portScanOptions" class="module__nestedConfigGroup" style="display: block;"> <div class="module__configItem">
-                        <label for="scanType" class="module__label">포트 스캔 타입:</label>
-                        <select id="scanType" class="module__select">
-                            <option value="quick">빠른 스캔 (Top 1000 포트)</option>
-                            <option value="full">전체 스캔 (1-65535 포트)</option>
-                            <option value="custom">사용자 지정 포트 범위</option>
-                        </select>
-                    </div>
-                    <div class="module__configItem" id="customPortRange" style="display: none;">
-                        <label for="startPort" class="module__label">시작 포트:</label>
-                        <input type="number" id="startPort" value="1" min="1" max="65535" class="module__numberInput">
-                        <label for="endPort" class="module__label">종료 포트:</label>
-                        <input type="number" id="endPort" value="1024" min="1" max="65535" class="module__numberInput">
-                    </div>
-                    <div class="module__configItem">
-                        <label for="timeout" class="module__label">개별 포트 타임아웃 (ms):</label>
-                        <input type="number" id="timeout" value="1000" min="100" class="module__numberInput">
-                    </div>
-                    <div class="module__configItem">
-                        <label for="concurrency" class="module__label">동시 스캔 개수:</label>
-                        <input type="number" id="concurrency" value="10" min="1" max="100" class="module__numberInput">
-                    </div>
-                </div>
-                <div class="module__configItem module__checkboxGroup">
-                    <input type="checkbox" id="reconOsFingerprinting" value="os_fingerprinting" class="module__checkboxInput">
-                    <label for="reconOsFingerprinting" class="module__checkboxLabel">OS Fingerprinting</label>
-                    <p class="module__checkboxDescription">대상 시스템의 운영체제를 추정하여 특정 OS 취약점 분석에 활용합니다.</p>
-                </div>
-                <p class="module__configGeneralDescription">
-                    수행할 정찰 방식을 하나 이상 선택하세요. 각 방식은 대상 시스템의 다른 측면을 탐색합니다.
+            <div class="item">
+                <input class="config__checkbox" type="checkbox" value="HTTP-Recon">HTTP Reconnaissance
+                <p class="config__description">
+                    :웹 서버의 구성, 숨겨진 디렉토리 및 파일 등을 파악합니다.
+                </p>
+
+                <input class="config__checkbox" type="checkbox" value="Port-Scan">Port Scan
+                <p class="config__description">
+                    :공격 대상의 열려있는 네트워크 포트와 실행 중인 서비스를 식별합니다.
+                </p>
+
+                <input class="config__checkbox" type="checkbox" value="OS-Finger">OS Fingerprinting
+                <p class="config__description">
+                    :대상 시스템의 운영체제를 추정하여 특정 OS 취약점 분석에 활용합니다.
                 </p>
             </div>
+
+            <div class="option">
+                <h2 class="module__title">Option</h2>
+                <p class="module__description">
+                    선택 된 정찰 유형에 대해 무작위로 상세 옵션을 결정합니다. 아래 설정에서 무작위 범위의 상한선을 지정할 수 있습니다.
+                </p>
+
+                <input class="config__checkbox" type="checkbox" id="defaultCheckbox" value="default">Default
+                <p class="config__description">
+                    :해당 옵션을 키면 상세 옵션을 설정할 수 있습니다. (키지 않을 경우 기본값)
+                </p>
+                
+                <div class="option-item">
+                    <label class="item__label" for="maxPortCount">Port Scan 최대 개수:</label>
+                    <input class="item__input" type="number" id="maxPortCount" value="1024" min="10" max="65535">
+                </div>
+                <div class="option-item">
+                    <label class="item__label" for="maxConcurrency">최대 동시 스레드 개수:</label>
+                    <input class="item__input" type="number" id="maxConcurrency" value="20" min="1" max="100">
+                </div>
+                <div class="option-item">
+                    <label class="item__label" for="maxTime">최대 타임아웃(ms):</label>
+                    <input class="item__input" type="number" id="maxTime" value="2000" min="100" max="10000">
+           
+                </div>
+            </div>
         </section>
 
-        <hr class="module__divider">
+        <hr class="divider">
 
-        <section class="module__outputSection">
-            <h2 class="module__outputTitle">정찰 결과 (실시간 로그)</h2>
-            <div id="reconOutput" class="module__logArea">
-                <p class="module__logMessage system">시뮬레이션 로그가 여기에 표시됩니다.</p>
-            </div>
-        </section>
- 
-        <hr class="module__divider">
-
-        <section class="module__summarySection" style="display: none;">
-            <h2 class="module__summaryTitle">정찰 요약</h2>
-            <div class="module__summaryItem">
-                <strong class="module__summaryLabel">대상:</strong> <span id="summaryTargetIp" class="module__summaryValue">N/A</span>
-            </div>
-            <div class="module__summaryItem">
-                <strong class="module__summaryLabel">실행된 정찰 유형:</strong> <span id="summaryReconTypes" class="module__summaryValue">N/A</span>
-            </div>
-            <div class="module__summaryItem">
-                <strong class="module__summaryLabel">포트 스캔 타입:</strong> <span id="summaryScanType" class="module__summaryValue">N/A</span>
-            </div>
-            
-            <div class="module__summaryItem">
-                <strong class="module__summaryLabel">개방된 포트:</strong> <span id="summaryOpenPorts" class="module__summaryValue">없음</span>
-                <ul id="openPortsList" class="module__summaryList">
-                    </ul>
-            </div>
-            <div class="module__summaryItem">
-                <strong class="module__summaryLabel">탐지된 OS:</strong> <span id="summaryOsDetection" class="module__summaryValue">알 수 없음</span>
-            </div>
-            <div class="module__summaryItem">
-                <strong class="module__summaryLabel">발견된 디렉토리/파일:</strong> <span id="summaryGobusterFindings" class="module__summaryValue">없음</span>
-                <ul id="gobusterList" class="module__summaryList">
-                    </ul>
-            </div>
-            <div class="module__summaryItem">
-                <strong class="module__summaryLabel">Nikto 경고:</strong> <span id="summaryNiktoFindings" class="module__summaryValue">없음</span>
-                <ul id="niktoList" class="module__summaryList">
-                    </ul>
-            </div>
-            <div class="module__summaryItem">
-                <strong class="module__summaryLabel">평균 응답 시간:</strong> <span id="summaryAvgResponseTime" class="module__summaryValue">N/A</span>
+        <section class="log">
+            <h2 class="module__title">Log</h2>
+            <div class="log__area">
+                <p class="log__description">시뮬레이션 로그가 여기에 표시됩니다.</p>
             </div>
         </section>
     </div>
+
+    <hr class="divider">
 
     <script src="{{ url_for('static', filename='js/reconnaissance.js') }}"></script>
 </body>

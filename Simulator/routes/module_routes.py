@@ -1,4 +1,4 @@
-# Simulator/routes/api_routes.py
+# Simulator/routes/module_routes.py
 
 from flask import Blueprint, request, jsonify, Response
 import uuid
@@ -17,8 +17,8 @@ MODULE_MAP = {
     "Reconnaissance": Reconnaissance
 }
 
-@module_bp.route('/start_attack', methods=['POST'])
-def start_attack_endpoint():
+@module_bp.route('/<module>/start', methods=['POST'])
+def start_attack_endpoint(module):
     data = request.json # 요청 본문에서 JSON 데이터 파싱
 
     # 요청 데이터에서 필요한 인자들을 추출
@@ -84,8 +84,8 @@ def start_attack_endpoint():
         return jsonify({"status": "error", "message": message}), 500
 
     
-@module_bp.route('/stop_attack', methods=['POST'])
-def stop_attack_endpoint(): #공격 중지
+@module_bp.route('/<module>/stop', methods=['POST'])
+def stop_attack_endpoint(module): #공격 중지
     logger.info("공격 중지 요청")
     success, message = stop_attack()
     return jsonify({"status": "success" if success else "error", "message": message})
@@ -95,6 +95,6 @@ def get_attack_status_endpoint(): #공격 상태 정보 반환
     logger.info("공격 상태 요청")
     return jsonify(get_attack_status())
 
-@module_bp.route('/stream_logs')
+@module_bp.route('/sse')
 def stream_logs(): #실시간 로그 스트리밍
     return Response(get_sse_generator(), mimetype="text/event-stream")

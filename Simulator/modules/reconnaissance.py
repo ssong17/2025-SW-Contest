@@ -461,4 +461,3 @@ def get_reconnaissance_sse_generator():
             logger.error(f"정찰 SSE 스트림 중 오류: {e}", exc_info=True) # recon_logger 대신 logger 사용
             yield f"event: error\ndata: {json.dumps({'message': str(e)})}\n\n"
             break
-        time.sleep(0.05) # 짧은 지연을 주어 CPU 사용량 최적화

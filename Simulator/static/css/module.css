@@ -1,0 +1,120 @@
+/* Simulator/static/css/module.css */
+
+/* ==========================================================================
+   Base Styles
+   ========================================================================== */
+body {
+    font-family: var(--font-family-primary);
+    background-color: var(--color-secondary-white);
+    color: var(--color-default-text);
+    line-height: 1.6;
+    margin: 0;
+    padding: 0;
+}
+
+/* ==========================================================================
+   Typography
+   ========================================================================== */
+.module__title {
+    font-size: var(--font-size-xxl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-default-text);
+    margin-top: 0;
+    margin-bottom: var(--spacing-sm);
+}
+
+.module__description {
+    font-size: var(--font-size-md);
+    color: var(--color-muted-text);
+    margin-bottom: var(--spacing-md);
+}
+
+/* ==========================================================================
+   Layout & Components
+   ========================================================================== */
+.header {
+    margin-bottom: var(--spacing-md);
+}
+
+.divider {
+    border: 0;
+    height: 1px;
+    background-color: var(--color-tertiary-white);
+    margin: var(--spacing-xl) 0;
+}
+
+.config {
+    margin-bottom: var(--spacing-xl);
+}
+
+/* 정찰 방식 체크박스 그룹 */
+.item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center; /* 체크박스와 텍스트를 수직 가운데 정렬 */
+    margin-bottom: var(--spacing-md);
+}
+
+.config__checkbox {
+    margin-right: var(--spacing-xs);
+    margin-top: 0; /* 체크박스 위치 조정 */
+}
+
+.config__description {
+    font-size: var(--font-size-sm);
+    color: var(--color-muted-text);
+    margin-left: var(--spacing-lg);
+    margin-top: var(--spacing-xs);
+    margin-bottom: var(--spacing-sm);
+    /* 아래 옵션과 동일한 들여쓰기 효과를 위해 `flex-basis` 제거 */
+    flex-basis: 100%;
+}
+
+/* 상세 옵션 그룹 */
+.option {
+    margin-top: var(--spacing-lg);
+    margin-bottom: var(--spacing-lg);
+}
+
+.option-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex: 1; /* 가로 공간을 균등하게 분배 */
+    min-width: 250px; /* 항목의 최소 너비 설정 */
+    margin-bottom: var(--spacing-md);
+}
+
+.item__label {
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap; /* 텍스트 줄바꿈 방지 */
+}
+
+.item__input {
+    background-color: var(--color-primary-white); /* 입력 필드 배경색 (흰색) */
+    color: var(--color-default-text); /* 입력 필드 텍스트 색상 */
+    border: var(--border-thin) solid var(--color-tertiary-white); /* 입력 필드 테두리 */
+    border-radius: var(--border-radius-medium); /* 입력 필드 둥근 모서리 */
+    font-size: var(--font-size-base); /* 입력 필드 글꼴 크기 */
+}
+
+/* 로그 섹션 */
+.log {
+    margin-top: var(--spacing-xxl);
+}
+
+.log__area {
+    background-color: var(--color-secondary-dark);
+    padding: var(--spacing-md);
+    border-radius: var(--border-radius-large);
+    height: 300px;
+    overflow-y: auto;
+    border: 1px solid var(--color-secondary-dark);
+}
+
+.log__description {
+    font-size: var(--font-size-md);
+    color: var(--color-tertiary-white);
+    margin-bottom: 0;
+}
