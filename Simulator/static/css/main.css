@@ -48,7 +48,7 @@ a:hover {
     flex-shrink: 0;
 }
 
-.header__logo {
+.header__title {
     font-size: var(--font-size-h1); 
     font-weight: var(--font-weight-bold);
     letter-spacing: var(--border-thin);
@@ -312,7 +312,7 @@ pre {
 /* 반응형 디자인 */ /* 반응형 디자인 */
 /* ----------------------------- */
 @media (max-width: 48rem) { /* 화면 너비가 48rem 이하일 때 적용 */
-    .header__logo {
+    .header__title {
         font-size: 1.5rem; /* 로고 글꼴 크기 변경 */
     }
     .header__status {

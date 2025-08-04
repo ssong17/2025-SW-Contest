@@ -1,130 +1,118 @@
 // Simulator/static/js/reconnaissance.js
 
 import {
-    getAttackParams,
-    startAttack,
-    stopAttack,
-    normalizeValue
-} from './utils.js'
+    setUIState,
+    normalizeValue,
+    isRun
+} from './utils.js';
 
-const startButton = document.getElementById('startButton');
-const stopButton = document.getElementById('stopButton');
-const logArea = document.getElementById('logArea');
+let elements = {};
 
-const httpRecon = document.getElementById('httpRecon');
-const portScan = document.getElementById('portScan');
-const osFp = document.getElementById('osFp');
-const defaultCheckbox = document.getElementById('defaultCheckbox');
-
-const maxPortCount = document.getElementById('maxPortCount')
-const maxConcurrency = document.getElementById('maxConcurrency')
-const maxTime = document.getElementById("maxTime")
-
-const allRecon = [httpRecon, portScan, osFp];
-const allOption = [maxConcurrency, maxPortCount, maxTime];
-
-//로그 화면에 표시
-function printLog(message) {
-    if (logArea) {
-        //기존 설명 문구 제거
-        const description = logArea.querySelector('.log__description');
-        if (description) {
-            description.remove();
-        }
-
-        const logEntry = document.createElement('p');
-        logEntry.textContent = `> ${message}`;
-        logArea.appendChild(logEntry);
-
-        logArea.scrollTo = logArea.scrollHeight;
-    }
-}
+// 모듈별 설정값을 객체로 반환
 function getModuleConfig() {
     const config = {
-        reconTypes: [],
-        httpRecon: httpRecon.checked,
-        portScan: portScan.checked,
-        osFp: osFp.checked,
-
-        attack_name: 'Reconnaissance'
+        httpRecon: elements.httpRecon.checked,
+        portScan: elements.portScan.checked,
+        osFp: elements.osFp.checked,
     };
 
-    if (defaultCheckbox.checked) {
-
+    if (elements.defaultCheckbox.checked) {
+        config.maxConcurrency = 20;
+        config.maxPortCount = 50;
+        config.maxTime = 3000;
+    } else {
+        if (elements.httpRecon.checked || elements.portScan.checked) {
+            config.maxConcurrency = parseInt(elements.maxConcurrency.value, 10);
+        }
+        if (elements.portScan.checked) {
+            config.maxPortCount = parseInt(elements.maxPortCount.value, 10);
+        }
+        if (elements.httpRecon.checked || elements.osFp.checked) {
+            config.maxTime = parseInt(elements.maxTime.value, 10);
+        }
     }
-
-    if (httpRecon.checked || portScan.checked) config.maxConcurrency = parseInt(maxConcurrency.value, 10);
-    if (portScan.checked) config.maxPortCount = parseInt(maxPortCount.value, 10);
-    if (httpRecon.checked || osFp.checked) config.maxTime = parseInt(maxTime.value, 10);
-
     return config;
 }
-
 window.getModuleConfig = getModuleConfig;
 
-function updateUIState() {
-    const reconChecked = allRecon.some(check => check.checked);
-    if (startButton) {
-        startButton.disabled = !(reconChecked);
+// 모듈 내부 UI(옵션 입력 필드)의 활성/비활성화 상태를 업데이트
+function updateModuleUIState() {
+    if (!elements.allRecon) return;
+
+    if (isRun) {
+        elements.allRecon.forEach(option => option.disabled = true);
+        elements.defaultCheckbox.disabled = true;
+        elements.allOption.forEach(option => option.disabled = true);
+        return;
     }
 
-    if (defaultCheckbox.checked) {
-        allOption.forEach(option => option.disabled = true);
-    } else { //선택 공격에 따라 활성화
-        const isHttpReconChecked = httpRecon.checked;
-        const isPortScanChecked = portScan.checked;
-        const isOsFpChecked = osFp.checked;
+    elements.allRecon.forEach(option => option.disabled = false);
 
-        maxConcurrency.disabled = !(isHttpReconChecked || isPortScanChecked);
-        maxTime.disabled = !(isHttpReconChecked || isOsFpChecked);
-        maxPortCount.disabled = !isPortScanChecked;
-    }
+    const isReconChecked = elements.allRecon.some(check => check.checked);
+    const isDefaultChecked = elements.defaultCheckbox.checked;
+
+    elements.defaultCheckbox.disabled = !isReconChecked;
+
+    setUIState(false, !isReconChecked);
+
+    if (!isReconChecked || isDefaultChecked) {
+        elements.allOption.forEach(option => option.disabled = true);
+        return;
+    } 
+    
+    // 각 기능 선택 여부에 따라 옵션 개별 활성화
+    const isHttpReconChecked = elements.httpRecon.checked;
+    const isPortScanChecked = elements.portScan.checked;
+    const isOsFpChecked = elements.osFp.checked;
+
+    elements.maxConcurrency.disabled = !(isHttpReconChecked || isPortScanChecked);
+    elements.maxTime.disabled = !(isHttpReconChecked || isOsFpChecked);
+    elements.maxPortCount.disabled = !isPortScanChecked;
 }
+window.updateReconnaissanceModuleUIState = updateModuleUIState;
 
-document.addEventListener('DOMContentLoaded', () => {
-    //에빈트 리스너 추가
-    allRecon.forEach(check => {
-        check.addEventListener('change', () => {
-            updateUIState();
-        })
-    })
+//모듈 초기화
+function initModule() {
+    // DOM 요소들을 elements 객체에 할당
+    elements = {
+        httpRecon: document.getElementById('httpRecon'),
+        portScan: document.getElementById('portScan'),
+        osFp: document.getElementById('osFp'),
+        defaultCheckbox: document.getElementById('defaultCheckbox'),
+        maxPortCount: document.getElementById('maxPortCount'),
+        maxConcurrency: document.getElementById('maxConcurrency'),
+        maxTime: document.getElementById('maxTime')
+    };
 
-    if (defaultCheckbox) {
-        defaultCheckbox.addEventListener('change', () => {
-            updateUIState();
-        })
-    }
+    elements.allRecon = [elements.httpRecon, elements.portScan, elements.osFp];
+    elements.allOption = [elements.maxConcurrency, elements.maxPortCount, elements.maxTime];
 
-    const numberInputs = [maxPortCount, maxConcurrency, maxTime];
-    numberInputs.forEach(input => {
-        input.addEventListener('input', (event) => {
-            normalizeValue(event.target);
-        });
+    // 이벤트 리스너 추가
+    const addListeners = (target) => {
+        if (target) {
+            target.addEventListener('change', () => {
+                updateModuleUIState();
+            });
+        }
+    };
+    
+    elements.allRecon.forEach(check => addListeners(check));
+    addListeners(elements.defaultCheckbox);
 
+    elements.allOption.forEach(input => {
+        input.addEventListener('input', (event) => normalizeValue(event.target));
         input.addEventListener('blur', (event) => {
-            normalizeValue(event.target);
+            normalizeValue(event.target, event.target.defaultValue);
+            updateModuleUIState();
         });
     });
 
-    //시작 버튼
-    if (startButton) {
-        startButton.addEventListener('click', async () => {
-            await startAttack({
-                ...getAttackParams(), // <-- 이 부분 추가
-                ...getModuleConfig()
-            });
-        })
-    };
-
-    //중지 버튼
-    if (stopButton) {
-        stopButton.addEventListener('click', async () => {
-            await stopAttack();
-        });
-    }
-
     // 초기 상태 설정
-    allReconChecks.forEach(check => check.checked = false);
-    
-    updateUIState();
-});
+    elements.allRecon.forEach(check => check.checked = false);
+    elements.defaultCheckbox.checked = false;
+
+    // 초기화 직후, 모듈 UI와 전역 UI 상태를 한 번에 업데이트합니다.
+    setUIState(false);
+    updateModuleUIState();
+}
+window.initReconnaissanceModule = initModule;

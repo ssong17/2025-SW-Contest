@@ -1,8 +1,8 @@
 // static/js/utils.js
+import { closeNav } from "./main.js";
 
 export const DEFAULT_IP = '0.0.0.0';
-
-let isRun = false;
+export let isRun = false;
 let sse = null;
 
 let startButton, stopButton, autoCheckbox, ipInput, portInput,
@@ -17,14 +17,6 @@ export function initUtils(elements) {
     connectSSE();
 }
 
-export function openNav() { //Sidebar 열기
-    document.getElementById("sidebar").style.width = "12.5rem";
-}
-
-export function closeNav() { //Sidebar 닫기
-    document.getElementById("sidebar").style.width = "0rem";
-}
-
 // 페이지 우측 상단 Status 업데이트
 export function updateStatus(statusText, statusType = 'green') {
     if (statusMessage) {
@@ -34,44 +26,39 @@ export function updateStatus(statusText, statusType = 'green') {
     }
 }
 
-//UI 요소 상태 제어
-export function setUIState(runState) {
+// UI 요소 상태 제어
+export function setUIState(runState, startState = false) {
     isRun = runState;
-    const hasActiveModule = document.querySelector('.sidebar a.active') !== null;
 
-    //시작, 중지 버튼, checkbox, target 활성화 여부 결정
-    if (startButton) startButton.disabled = isRun || !hasActiveModule;
-    if (stopButton) stopButton.disabled = !isRun;
-    if (autoCheckbox) autoCheckbox.disabled = isRun;
-    if (targetInput) targetInput.disabled = isRun; 
-
-    //IP, Port 입력 상태 결정
-    const inputDisable = (autoCheckbox && autoCheckbox.checked) || isRun; 
-    if (ipInput) ipInput.disabled = inputDisable; 
-    if (portInput) portInput.disabled = inputDisable;
-
-    //햄버거 메뉴 및 사이드바 상태 제어
-    if (hamburgerMenu) {
-        hamburgerMenu.classList.toggle('disabled', isRun); //비활성화 스타일 적용
-        hamburgerMenu.style.pointerEvents = isRun ? 'none' : ''; //마우스 이벤트 반응 결정
-        hamburgerMenu.style.cursor = isRun ? 'not-allowed' : ''; //마우스 커서 변경
-        if (isRun) closeNav();
+    // 실행 버튼 상태 제어
+    if (startButton) {
+        startButton.disabled = startState;
     }
     
-    //run 상태에 따라 sidebar 클릭 여부 조절
-    if (sidebarLink) {
-        sidebarLink.forEach(link => {
-            link.classList.toggle('disabled', isRun);
-            link.style.pointerEvents = isRun ? 'none' : '';
-        });
+    // 중지 버튼 상태 제어
+    if (stopButton) {
+        stopButton.disabled = !runState;
     }
 
-    //모듈 세부 설정 입력 필드 비활성화
-    const moduleContainer = document.getElementById('mainContent').querySelector('.main__module-container');
-    if (moduleContainer) {
-        const moduleInputs = moduleContainer.querySelectorAll('input, select, button, a');
-        moduleInputs.forEach(input => {
-            input.disabled = isRun;
+    if (autoCheckbox) autoCheckbox.disabled = runState;
+    const inputDisabled = runState || (autoCheckbox && autoCheckbox.checked);
+
+    if (ipInput) ipInput.disabled = inputDisabled; 
+    if (portInput) portInput.disabled = inputDisabled;
+    if (targetInput) targetInput.disabled = runState;
+
+    // 햄버거 메뉴 및 사이드바 상태 제어
+    if (hamburgerMenu) {
+        hamburgerMenu.classList.toggle('disabled', runState);
+        hamburgerMenu.style.pointerEvents = runState ? 'none' : '';
+        hamburgerMenu.style.cursor = runState ? 'not-allowed' : '';
+    }
+    
+    // run 상태에 따라 sidebar 클릭 여부 조절
+    if (sidebarLink) {
+        sidebarLink.forEach(link => {
+            link.classList.toggle('disabled', runState);
+            link.style.pointerEvents = runState ? 'none' : '';
         });
     }
 }
@@ -154,6 +141,12 @@ export function isValidPort(port) { //Port 유효성 검사
     return !isNaN(portNum) && portNum >= 0 && portNum <= 65535;
 }
 
+export function generateRandomPort() { //랜덤 Port 생성 (Well-Known Port 제외)
+    const minPort = 1024;
+    const maxPort = 65535;
+    return String(Math.floor(Math.random() * (maxPort - minPort + 1)) + minPort);
+}
+
 //min, max 값에 따라서 숫자 값 자동 보정
 export function normalizeValue(input, defaultValue) {
     let value = input.value.replace(/[^0-9]/g, '') //숫자 외 문자 제거
@@ -171,12 +164,6 @@ export function normalizeValue(input, defaultValue) {
             num = max;
         } input.value = String(num);
     }
-}
-
-export function generateRandomPort() { //랜덤 Port 생성 (Well-Known Port 제외)
-    const minPort = 1024;
-    const maxPort = 65535;
-    return String(Math.floor(Math.random() * (maxPort - minPort + 1)) + minPort);
 }
 
 //main 입력 필드에서 값 가져오기
@@ -222,7 +209,7 @@ export function connectSSE() {
         if (log) log.textContent += `\n[${data.attack_name}] 공격 시작 (ID: ${data.attack_id})\n`;
         
         updateStatus('RUNNING', 'orange');
-        setUIState(true);
+        setUIState(true, true);
     });
 
     sse.addEventListener('attack_complete', function(event) {
@@ -257,6 +244,8 @@ export async function startAttack(moduleConfig) {
         console.warn("이미 공격이 실행 중입니다.");
         return;
     }
+
+    closeNav();
 
     const { target, ip, port } = getAttackParams();
 
@@ -294,25 +283,29 @@ export async function startAttack(moduleConfig) {
 
 //공격 중지
 export async function stopAttack() {
-    if (!isRun) {
-        console.warn("실행 중인 공격이 없습니다.");
-        return;
-    }
+    setUIState(false);
+    updateStatus('STOP', 'yellow');
     
     try {
-        const activeModule = document.querySelector('.sidebar a.active').dataset.moduleName;
+        const activeModule = document.querySelector('.sidebar a.active').dataset.module;
+
+        if (!activeModule) {
+            console.error("실행 중인 모듈을 찾을 수 없습니다");
+            updateStatus('ERROR', 'red');
+            return;
+        }
         const url = `/${activeModule}/stop`;
 
         const response = await fetch(url, { method: 'POST' });
         const result = await response.json();
         if (result.success) {
-            console.log('공격 정지 요청 성공:', result.message);
+            console.log('공격 중지 요청 성공:', result.message);
         } else {
-            console.error('공격 정지 요청 실패:', result.message);
+            console.error('공격 중지 요청 실패:', result.message);
             updateStatus('ERROR', 'red');
         }
     } catch (error) {
-        console.error('Module 호출 중 오류 발생:', error);
+        console.error('공격 중지 요청 호출 중 오류 발생:', error);
         updateStatus('ERROR', 'red');
     }
 }
