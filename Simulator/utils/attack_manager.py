@@ -17,7 +17,7 @@ _attack_id = None
 _attack_log_queue = shared_queue 
 
 #thread 내에서 실제 공격 작접 수행
-def _run_attack_thread(function, name, type, id, args, stop, log_queue):
+def _run_attack_thread(function, name, type, id, stop, log_queue, **args):
     global _attack_name, _attack_type, _attack_id
 
     _attack_name = name
@@ -27,6 +27,7 @@ def _run_attack_thread(function, name, type, id, args, stop, log_queue):
     type = type if type else ""
     
     logger.info(f"{name}({type}) 공격 시작 [ID: {id}]")
+    logger.info(f"'{name}({id})' thread 시작 지시됨. 인자: {args}")
     
     log_queue.put({
         'event': 'attack_start',
@@ -39,7 +40,7 @@ def _run_attack_thread(function, name, type, id, args, stop, log_queue):
     })
 
     try: #실제 공격 함수 실행
-        results = function(stop, log_queue, args)
+        results = function(stop, log_queue, **args)
     
         final_data = { #공격 성공 메시지 추가
             'attack_name': name,
@@ -115,7 +116,8 @@ def init_attack(function, name, id, type=None, **args): #공격 스레스 생성
     #공격 thread 생성 및 실행
     _attack_thread = threading.Thread(
         target=_run_attack_thread,
-        args=(function, name, type, id, args, _attack_stop, _attack_log_queue),
+        args=(function, name, type, id, _attack_stop, _attack_log_queue),
+        kwargs=args,
         name=f"{type}_thread_{id}",
         daemon=True
     )

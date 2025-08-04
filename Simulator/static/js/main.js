@@ -2,7 +2,7 @@
 
 import { 
     handleIpInput, handleIpBlur, 
-    handlePortInput, handlePortBlur, 
+    normalizeValue,
     openNav, closeNav,
     updateStatus, 
     setUIState,
@@ -10,7 +10,6 @@ import {
     stopAttack,
     initUtils,
     DEFAULT_IP,
-    DEFAULT_PORT
 } from './utils.js';
 
 let currentModule = null;
@@ -51,6 +50,8 @@ async function moduleLoader(moduleName, displayArea) {
 
         const html = await response.text(); //응답 부분 파싱
         displayArea.innerHTML = html; //HTML 콘텐츠 삽입
+
+        currentModule = moduleName;
 
         setUIState(false);
 
@@ -107,8 +108,12 @@ document.addEventListener('DOMContentLoaded', () => {
         elements.ipInput.addEventListener('blur', handleIpBlur);
     }
     if (elements.portInput) {
-        elements.portInput.addEventListener('input', handlePortInput);
-        elements.portInput.addEventListener('blur', handlePortBlur);
+        elements.portInput.addEventListener('input', (event) => {
+            normalizeValue(event.target);
+        });
+        elements.portInput.addEventListener('blur', (event) => {
+            normalizeValue(event.target);
+        });
     }
 
     if (elements.autoCheckbox) {
@@ -118,7 +123,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (elements.portInput) elements.portInput.disabled = inputDisable;
             if (inputDisable) {
                 if (elements.ipInput) elements.ipInput.value = DEFAULT_IP;
-                if (elements.portInput) elements.portInput.value = DEFAULT_PORT;
             }
         })
     }
@@ -132,6 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             const moduleConfig = window.getModuleConfig();
+            
             await startAttack({ ...moduleConfig, attack_name: currentModule });
         });
     }

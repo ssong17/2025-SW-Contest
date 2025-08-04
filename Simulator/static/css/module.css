@@ -99,6 +99,13 @@ body {
     font-size: var(--font-size-base); /* 입력 필드 글꼴 크기 */
 }
 
+.item__input[disabled] {
+    background-color: var(--color-button-disabled); /* 비활성화 시 배경색 */
+    color: var(--color-gray); /* 비활성화 시 텍스트 색상 */
+    cursor: not-allowed; /* 마우스 커서 변경 (금지) */
+    opacity: 0.8; /* 투명도 조절 */
+}
+
 /* 로그 섹션 */
 .log {
     margin-top: var(--spacing-xxl);

@@ -1,7 +1,6 @@
 // static/js/utils.js
 
 export const DEFAULT_IP = '0.0.0.0';
-export const DEFAULT_PORT = '1024';
 
 let isRun = false;
 let sse = null;
@@ -56,11 +55,7 @@ export function setUIState(runState) {
         hamburgerMenu.classList.toggle('disabled', isRun); //비활성화 스타일 적용
         hamburgerMenu.style.pointerEvents = isRun ? 'none' : ''; //마우스 이벤트 반응 결정
         hamburgerMenu.style.cursor = isRun ? 'not-allowed' : ''; //마우스 커서 변경
-    }
-
-    //햄버거 메뉴 열려있으면 자동 닫기
-    if (isRun) {
-        closeNav();
+        if (isRun) closeNav();
     }
     
     //run 상태에 따라 sidebar 클릭 여부 조절
@@ -159,26 +154,22 @@ export function isValidPort(port) { //Port 유효성 검사
     return !isNaN(portNum) && portNum >= 0 && portNum <= 65535;
 }
 
-export function handlePortInput(event) { //Prot 실시간 입력 보정
-    let port = event.target.value.replace(/[^0-9]/g, ''); //숫자만 허용
-    let num = parseInt(port, 10);
-
-    if (isNaN(num)) { //숫자가 아닐 경우
-        port = '';
-    } else if (num < 0) { //0보다 작을 경우
-        port = '0'; 
-    } else if (num > 65535) { //65535 보다 클 경우
-        port = '65535';
-    } else if (port.length > 1 && port.startsWith('0')) { //한 자리 이상 0 입력
-        port = String(parseInt(port, 10)); //0 제거
-    }
+//min, max 값에 따라서 숫자 값 자동 보정
+export function normalizeValue(input, defaultValue) {
+    let value = input.value.replace(/[^0-9]/g, '') //숫자 외 문자 제거
+    let num = parseInt(value, 10);
     
-    event.target.value = port;
-}
+    const min = input.min ? parseInt(input.min, 10): -Infinity;
+    const max = input.max ? parseInt(input.max, 10) : -Infinity;
 
-export function handlePortBlur(event) { //Port 입력 후 보정 (Blur 경우)
-    if (event.target.value.trim() === '') {
-        event.target.value = DEFAULT_PORT;
+    if (isNaN(num) || value.trim() === '') {
+        input.value = defaultValue;
+    } else {
+        if (num < min) {
+            num = min;
+        } else if (num > max) {
+            num = max;
+        } input.value = String(num);
     }
 }
 
@@ -214,17 +205,21 @@ export function connectSSE() {
     sse.onmessage = function(event) {
         try {
             const data = JSON.parse(event.data);
-            log.textContent += JSON.stringify(data, null, 2) + '\n';
+            if (log) {
+                log.textContent += JSON.stringify(data, null, 2) + '\n';
+                log.scrollTop = log.scrollHeight;
+            }
         } catch (e) {
-            log.textContent += event.data + '\n';
+            if (log) {
+                log.textContent += event.data + '\n';
+            }
         }
-        log.scrollTop = log.scrollHeight;
     };
     
     // 이벤트 타입별 핸들러
     sse.addEventListener('attack_start', function(event) {
         const data = JSON.parse(event.data);
-        log.textContent += `\n[${data.attack_name}] 공격 시작 (ID: ${data.attack_id})\n`;
+        if (log) log.textContent += `\n[${data.attack_name}] 공격 시작 (ID: ${data.attack_id})\n`;
         
         updateStatus('RUNNING', 'orange');
         setUIState(true);
@@ -240,7 +235,7 @@ export function connectSSE() {
     
     sse.addEventListener('attack_error', function(event) {
         const data = JSON.parse(event.data);
-        log.textContent += `[ERROR] [${data.attack_name}] 오류 발생: ${data.message}\n`;
+        if (log) log.textContent += `[ERROR] [${data.attack_name}] 오류 발생: ${data.message}\n`;
         
         updateStatus('ERROR', 'red');
         setUIState(false);
@@ -248,7 +243,7 @@ export function connectSSE() {
 
     sse.onerror = function(error) {
         console.error('SSE connection failed:', error);
-        log.textContent += '[ERROR] SSE connection failed.\n';
+        if (log) log.textContent += '[ERROR] SSE connection failed.\n';
         sse.close();
 
         updateStatus('ERROR', 'red');
@@ -264,12 +259,6 @@ export async function startAttack(moduleConfig) {
     }
 
     const { target, ip, port } = getAttackParams();
-    
-    if (!isValidIp(target) || !isValidIp(ip) || !isValidPort(port)) {
-        console.warn("유효한 IP/Port 값을 입력해주세요.");
-        updateStatus('ERROR', 'red');
-        return;
-    }
 
     const requestBody = {
         attack_name: moduleConfig.attack_name,
@@ -280,13 +269,16 @@ export async function startAttack(moduleConfig) {
     };
     
     try {
-        const response = await fetch('/${moduleConfig.attack_name}/start', {
+        const response = await fetch(`/${moduleConfig.attack_name}/start`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(requestBody)
         });
+
         const result = await response.json();
-        if (!result.success) {
+        console.log('서버 응답:', result);
+
+        if (result.status !== 'success') {
             console.error('공격 시작 요청 실패:', result.message);
             updateStatus('ERROR', 'red');
             setUIState(false); // 실패 시 상태 초기화

@@ -14,7 +14,7 @@ module_bp = Blueprint('module_bp', __name__)
 logger = logging.getLogger(__name__)
 
 MODULE_MAP = {
-    "Reconnaissance": Reconnaissance
+    "reconnaissance": Reconnaissance
 }
 
 @module_bp.route('/<module>/start', methods=['POST'])
@@ -25,6 +25,8 @@ def start_attack_endpoint(module):
     attack_name = data.get('attack_name')
     attack_type = data.get('attack_type')
     target_url = data.get('target_url')
+
+    logger.info(f"target: {target_url}")
     
     attacker_ip = data.get('attacker_ip') 
     attacker_port = data.get('attacker_port')
