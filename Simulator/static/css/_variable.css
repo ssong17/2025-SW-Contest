@@ -1,33 +1,38 @@
 /* Simulator/static/css/_variables.css */
 
 :root {
-   /* Default Color */
-    --color-primary-dark: #2c3e50;
-    --color-secondary-dark: #34495e;
-    --color-tertiary-dark: #1a252f;
-    
-    --color-primary-white: white;
-    --color-secondary-white: #f5f5ee;
-    --color-tertiary-white: #e8e8e8;
+    /* Color Palette */
+    --color-gray-900: #2c3e50;
+    --color-gray-800: #34495e;
+    --color-gray-700: #1a252f;
+    --color-gray-100: #f5f5ee;
+    --color-gray-50: #e8e8e8;
 
-    --color-default-text: #333;
-    --color-muted-text: #666;
-    --color-default-link: #007bff;
+    --color-white: #ffffff;
+    --color-black: #000000;
 
-    --color-red: #dc3545;
+    /* Colors */
     --color-green: #32CD32;
+    --color-red: #ff0000;
+    --color-yellow: #ffc107;
     --color-orange: #ff7e00;
+    --color-skyblue: #2af7e8;
     --color-vermilion: #d9534f;
 
-    --color-red-hover: #c82333;
-    --color-green-hover: #218838;
-    --color-button-disabled: #cccccc;
+    /* Interactive States */
+    --color-hover-red: #c82333;
+    --color-hover-green: #218838;
+    --color-disabled: #cccccc;
 
-    /* Font */
+    /* Text Colors */
+    --color-text-primary: #333333;
+    --color-text-secondary: #666666;
+    --color-text-link: #007bff;
+
+    /* Typography */
     --font-family-primary: 'Segoe UI', Tahoma, Verdana, sans-serif;
     --font-family-monospace: 'Courier New', Courier, monospace;
 
-    /* Font Sizes */
     --font-size-base: 1rem;
     --font-size-sm: 0.85rem;
     --font-size-md: 0.9rem;
@@ -38,33 +43,32 @@
     --font-size-h2: 2rem;
     --font-size-h3: 2.25rem;
 
-    /* Font Weights */
     --font-weight-normal: 400;
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
     --font-weight-bold: 700;
 
-    /* Shadow */
-    --shadow-default: 0 0.125rem 0.3125rem rgba(0,0,0,0.15);
-    --shadow-inset: inset 0 0.0625rem 0.1875rem rgba(0,0,0,0.05);
-    --shadow-sidebar: 0.125rem 0 0.3125rem rgba(0,0,0,0.3);
-    --shadow-modal: 0 0.3125rem 0.9375rem rgba(0,0,0,0.3);
+    /* Spacing Scale (rem 단위로 일관된 배율 적용) */
+    --spacing-1: 0.25rem;
+    --spacing-2: 0.5rem;
+    --spacing-3: 0.75rem;
+    --spacing-4: 1rem;
+    --spacing-5: 1.25rem;
+    --spacing-6: 1.5rem;
+    --spacing-7: 2rem;
+    --spacing-8: 2.5rem;
+    --spacing-9: 3rem;
+    --spacing-10: 4rem;
 
-    /* Space */
-    --spacing-xs: 0.3125rem;
-    --spacing-sm: 0.625rem;
-    --spacing-md: 0.9375rem;
-    --spacing-lg: 1.25rem;
-    --spacing-xl: 1.875rem;
-    --spacing-xxl: 2.8125rem;
-    --spacing-xxxl: 3.75rem;
-
-    /* Border */
+    /* UI Elements */
     --border-thin: 0.0625rem;
-
-    /* Border-Radius*/
     --border-radius-small: 0.25rem;
     --border-radius-medium: 0.3125rem;
     --border-radius-large: 0.5rem;
     --border-radius-xlarge: 0.625rem;
+
+    --shadow-default: 0 0.125rem 0.3125rem rgba(0, 0, 0, 0.15);
+    --shadow-inset: inset 0 0.0625rem 0.1875rem rgba(0, 0, 0, 0.05);
+    --shadow-sidebar: 0.125rem 0 0.3125rem rgba(0, 0, 0, 0.3);
+    --shadow-modal: 0 0.3125rem 0.9375rem rgba(0, 0, 0, 0.3);
 }

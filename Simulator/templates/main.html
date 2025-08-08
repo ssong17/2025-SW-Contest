@@ -1,21 +1,23 @@
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
+
     <title>Web Attack Simulator</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/_variable.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome_web/css/all.min.css') }}">
 </head>
+
 <body>
     <div class="header">
         <span class="header__hamburger-menu" onClick="openNav()">
             <i class="fa-solid fa-bars"></i>
         </span>
         <div class="header__title">Web Attack Simulator</div>
-        <div class="header__status">Status: 
+        <div class="header__status">Status:
             <span id="statusMessage">-</span>
         </div>
     </div>
@@ -26,33 +28,34 @@
         </a>
         <a href="#" data-module="reconnaissance">Reconnaissance</a>
         <a href="#" data-module="analysis">Analysis</a>
-        <a href="#" data-module="exploits">Exploits</a>
+        <a href="#" data-module="exploit">Exploit</a>
         <a href="#" data-module="dos">DoS</a>
         <a href="#" data-module="generic">Generic</a>
+        <a href="#" data-module="manual">Manual</a>
     </div>
 
     <div id="mainContent" class="main">
         <div class="main__module-container">
-            <p>모듈을 선택해주세요.</p>
+            <p style="text-align: center;">모듈을 선택해주세요.</p>
         </div>
     </div>
 
     <div class="bottom-bar">
         <div class="bottom-bar__ip">
             <label class="ip__label" for="input-ip">IP: </label>
-            <input class="ip__input" type="text" id="ipInput" value="0.0.0.0">
+            <input class="ip__input" type="text" id="ipInput" value="127.0.0.1">
         </div>
         <div class="bottom-bar__port">
             <label class="port__label" for="input-ip">Port: </label>
             <input class="port__input" type="number" id="portInput" value="1024" min="0" max="65535">
         </div>
         <input class="bottom-bar__checkbox" type="checkbox" id="autoCheckbox" value="auto">자동
-        
+
         <div class="bottom-bar__target">
             <label class="target__label" for="target-input">Target: </label>
-            <input class="target__input" type="text" id="targetInput" value="http://localhost:3000/"> 
+            <input class="target__input" type="text" id="targetInput" value="http://localhost:3000/">
         </div>
-           
+
         <button class="bottom-bar__start-button" type="button">실행</button>
         <button class="bottom-bar__stop-button" type="button">중지</button>
     </div>
@@ -60,4 +63,5 @@
     <script src="{{ url_for('static', filename='js/utils.js') }}" type="module"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}" type="module"></script>
 </body>
+
 </html>

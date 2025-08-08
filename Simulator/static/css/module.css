@@ -1,93 +1,117 @@
 /* Simulator/static/css/module.css */
 
-/* ==========================================================================
-   Base Styles
-   ========================================================================== */
+/* Base Style */
 body {
     font-family: var(--font-family-primary);
-    background-color: var(--color-secondary-white);
-    color: var(--color-default-text);
+    background-color: var(--color-gray-50);
+    color: var(--color-text-primary);
     line-height: 1.6;
-    margin: 0;
-    padding: 0;
 }
 
-/* ==========================================================================
-   Typography
-   ========================================================================== */
 .module__title {
-    font-size: var(--font-size-xxl);
+    font-size: var(--font-size-h2);
     font-weight: var(--font-weight-bold);
-    color: var(--color-default-text);
+    color: var(--color-text-primary);
     margin-top: 0;
-    margin-bottom: var(--spacing-sm);
+    margin-bottom: var(--spacing-2);
 }
 
 .module__description {
     font-size: var(--font-size-md);
-    color: var(--color-muted-text);
-    margin-bottom: var(--spacing-md);
+    color: var(--color-text-secondary);
+    margin-bottom: var(--spacing-4);
 }
 
-/* ==========================================================================
-   Layout & Components
-   ========================================================================== */
+/* Layout */
 .header {
-    margin-bottom: var(--spacing-md);
+    margin-bottom: var(--spacing-4);
 }
 
 .divider {
     border: 0;
-    height: 1px;
-    background-color: var(--color-tertiary-white);
-    margin: var(--spacing-xl) 0;
+    height: var(--border-thin);
+    background-color: var(--color-gray-50);
+    margin: var(--spacing-7) 0;
 }
 
 .config {
-    margin-bottom: var(--spacing-xl);
+    margin-bottom: var(--spacing-7);
 }
 
-/* 정찰 방식 체크박스 그룹 */
+/* Checkbox & Options List */
 .config-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+}
+
+.item-list {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    margin-bottom: var(--spacing-md);
 }
 
-/* HTML과 일치하도록 클래스 이름 수정 */
+#SelfCommand {
+    display: block;
+    /* 블록 요소로 만들어 다음 줄로 내립니다. */
+    margin-top: var(--spacing-2);
+    min-width: unset;
+    width: 100%;
+    resize: vertical;
+}
+
 .item__checkbox {
-    margin-right: var(--spacing-xs);
+    margin-right: var(--spacing-2);
     margin-top: 0;
 }
-/* 비활성화된 체크박스에 대한 스타일 추가 */
+
 .item__checkbox[disabled] {
     cursor: not-allowed;
     opacity: 0.6;
 }
 
-/* HTML과 일치하도록 클래스 이름 수정 */
-.item__description {
-    font-size: var(--font-size-sm);
-    color: var(--color-muted-text);
-    margin-left: var(--spacing-lg);
-    margin-top: var(--spacing-xs);
-    margin-bottom: var(--spacing-sm);
-    flex-basis: 100%;
+.item__label {
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-medium);
+    margin-right: var(--spacing-4);
+    display: flex;
+    align-items: center;
 }
 
-/* 상세 옵션 그룹 */
+/* p 태그를 span으로 변경함에 따라 스타일 수정 */
+.item__description {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    margin-left: var(--spacing-2);
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+/* Manual Command Input (textarea) */
+.item__input {
+    flex-grow: 1;
+    min-width: 250px;
+    padding: var(--spacing-2);
+    margin-top: var(--spacing-2);
+    background-color: var(--color-white);
+    color: var(--color-text-primary);
+    border: var(--border-thin) solid var(--color-gray-50);
+    border-radius: var(--border-radius-medium);
+    font-size: var(--font-size-base);
+}
+
+/* Option */
 .option {
-    margin-top: var(--spacing-lg);
-    margin-bottom: var(--spacing-lg);
+    margin-top: var(--spacing-6);
+    margin-bottom: var(--spacing-6);
 }
 
 .option-item {
     display: flex;
     align-items: center;
-    gap: var(--spacing-sm);
+    gap: var(--spacing-2);
     min-width: 250px;
-    margin-bottom: var(--spacing-md);
+    margin-bottom: var(--spacing-4);
 }
 
 .option__label {
@@ -97,17 +121,18 @@ body {
 }
 
 .option__input {
-    background-color: var(--color-primary-white);
-    color: var(--color-default-text);
-    border: var(--border-thin) solid var(--color-tertiary-white);
+    background-color: var(--color-white);
+    color: var(--color-text-primary);
+    border: var(--border-thin) solid var(--color-gray-50);
     border-radius: var(--border-radius-medium);
     font-size: var(--font-size-base);
 }
 
-/* 비활성화된 옵션 입력 필드 스타일 */
+/* 비활성화 상태 */
+.item__input[disabled],
 .option__input[disabled] {
-    background-color: var(--color-button-disabled);
-    color: var(--color-gray);
+    background-color: var(--color-disabled);
+    color: var(--color-text-secondary);
     cursor: not-allowed;
     opacity: 0.8;
 }
@@ -118,16 +143,41 @@ body {
 }
 
 .log__area {
-    background-color: var(--color-secondary-dark);
-    padding: var(--spacing-md);
+    background-color: var(--color-gray-900);
+    padding: var(--spacing-4);
     border-radius: var(--border-radius-large);
     height: 300px;
     overflow-y: auto;
-    border: 1px solid var(--color-secondary-dark);
+    border: var(--border-thin) solid var(--color-gray-900);
+}
+
+#logArea {
+    word-wrap: break-word;
+    line-height: 1.5;
+}
+
+#logArea span.white {
+    color: var(--color-white);
+}
+
+#logArea span.red {
+    color: var(--color-red);
+}
+
+#logArea span.skyblue {
+    color: var(--color-skyblue);
+}
+
+#logArea span.gray {
+    color: var(--color-text-secondary);
+}
+
+#logArea span.yellow {
+    color: var(--color-yellow);
 }
 
 .log__description {
     font-size: var(--font-size-md);
-    color: var(--color-tertiary-white);
     margin-bottom: 0;
+    color: var(--color-white);
 }

@@ -1,43 +1,48 @@
-// static/js/main.js
+// Simulator/static/js/main.js
 
-import { 
-    handleIpInput, handleIpBlur, 
+import {
+    handleIpInput, handleIpBlur,
+    handlePortBlur,
     normalizeValue,
-    updateStatus, 
+    updateStatus,
     setUIState,
     startAttack,
     stopAttack,
     initUtils,
     isRun,
-    DEFAULT_IP,
+    getAttackParams,
 } from './utils.js';
 
-let currentModule = null;
-let elements = {};
+let elements = {}; // DOM 요소를 저장할 객체
 
-window.openNav = openNav;
-window.closeNav = closeNav;
+// 전역 변수 및 함수
+window.currentModule = null; // 현재 로드된 모듈 이름
+window.openNav = openNav; // 사이드바 열기 함수
+window.closeNav = closeNav; // 사이드바 닫기 함수
 
-export function openNav() { //Sidebar 열기
+// 사이드바 열기
+export function openNav() {
     if (!isRun) {
         document.getElementById("sidebar").style.width = "12.5rem";
     }
 }
 
-export function closeNav() { //Sidebar 닫기
+// 사이드바 닫기
+export function closeNav() {
     document.getElementById("sidebar").style.width = "0rem";
 }
 
-//사이드바 네비게이션 초기화 및 제어
+/**
+ * 사이드바 메뉴 클릭 이벤트를 처리 및 모듈 로드
+ * @param {NodeList} moduleLinker : 사이드바의 모듈 링크
+ * @param {HTMLElement} displayArea : 모듈 별 HTML이 로드될 영역
+ */
 function sidebarNavigation(moduleLinker, displayArea) {
-    const initModule = document.querySelector('.sidebar a.active'); //활성화 모듈 확인
-    
     moduleLinker.forEach(link => {
         link.addEventListener('click', async (event) => {
-            event.preventDefault(); //기본 페이지 이동 방지
-            
-            moduleLinker.forEach(l => l.classList.remove('active')); //active 제거
-            event.target.classList.add('active'); //클릭 된 곳에 active 활성화
+            event.preventDefault();
+            moduleLinker.forEach(l => l.classList.remove('active'));
+            event.target.classList.add('active');
 
             await moduleLoader(event.target.dataset.module, displayArea); //클릭 된 모듈 로드
             closeNav();
@@ -45,37 +50,46 @@ function sidebarNavigation(moduleLinker, displayArea) {
     });
 }
 
-//module 로드 및 스크립트 처리
+/**
+ * 서버에서 모듈의 HTML을 가져와 동적으로 페이지에 삽입
+ * @param {string} moduleName : 로드할 모듈의 이름
+ * @param {HTMLElement} displayArea : 모듈이 표시될 DOM 요소
+ */
 async function moduleLoader(moduleName, displayArea) {
     try {
-        updateStatus('LOADING', 'orange'); 
-        setUIState(true, true);
+        updateStatus('LOADING', 'orange');
+        setUIState(false);
 
-        const response = await fetch(`/modules/${moduleName}`); //module data 요청
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`); //응답 상태 확인
+        // 서버에 모듈 HTML 요청
+        const response = await fetch(`/modules/${moduleName}`);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
-        const html = await response.text(); //응답 부분 파싱
+        const html = await response.text();
 
-        const oldScript = document.body.querySelectorAll('script[type="module"]');
-        oldScript.forEach(script => script.remove());
+        // 이전에 로드된 스크립트 제거
+        const oldScripts = document.body.querySelectorAll('script[type="module"]');
+        oldScripts.forEach(script => script.remove());
 
-        displayArea.innerHTML = html; //HTML 콘텐츠 삽입
-        currentModule = moduleName;
+        // HTML 콘텐츠를 표시 영역에 삽입
+        displayArea.innerHTML = html;
+        window.currentModule = moduleName;
 
+        // 삽입된 HTML 내의 스크립트들을 동적으로 실행
         const loadedScripts = displayArea.querySelectorAll('script');
         const scriptPromises = [];
 
         loadedScripts.forEach(oldScript => {
             const newScript = document.createElement('script');
 
-            Array.from(oldScript.attributes).forEach(attr => { //기존 script 속성 복사
+            // 기존 스크립트의 속성을 새 스크립트에 복사
+            Array.from(oldScript.attributes).forEach(attr => {
                 newScript.setAttribute(attr.name, attr.value);
             });
-            
+
             if (oldScript.src) {
                 const scriptLoadPromise = new Promise((resolve, reject) => {
                     newScript.onload = () => {
-                        console.log(`스크립트 로드 완료: ${oldScript.src}`);
+                        console.debug(`스크립트 로드 완료: ${oldScript.src}`);
                         resolve();
                     }
                     newScript.onerror = () => reject(new Error(`스크립트 로드 실패: ${oldScript.src}`));
@@ -83,26 +97,32 @@ async function moduleLoader(moduleName, displayArea) {
                 });
                 scriptPromises.push(scriptLoadPromise);
             } else {
-                newScript.textContent = oldScript.textContent; //스크립트 내용 복사
+                newScript.textContent = oldScript.textContent;
             }
 
-            oldScript.remove(); //기존 스크립트 태그 제거
-            document.body.appendChild(newScript);
+            oldScript.remove(); // 기존 스크립트 제거
+            document.body.appendChild(newScript); // 새 스크립트 추가
         });
 
+        // 모든 스크립트가 로드될 때까지 기다림
         await Promise.all(scriptPromises);
-
         console.debug(`모듈 '${moduleName}' 로드 완료.`);
 
+        // 새로 로드된 모듈의 logArea를 elements 객체에 할당
+        elements.logArea = document.getElementById('logArea');
+        initUtils(elements);
+
+        // 모듈별 초기화 함수 동적 호출
         const initFuncName = `init${moduleName.charAt(0).toUpperCase() + moduleName.slice(1)}Module`;
         if (window[initFuncName] && typeof window[initFuncName] === 'function') {
-            console.log(`모듈 초기화 함수 호출: ${initFuncName}`);
+            console.debug(`모듈 초기화 함수 호출: ${initFuncName}`);
             window[initFuncName]();
-        } 
+        }
 
+        // 모듈별 UI 상태 업데이트 함수 동적 호출
         const updateFuncName = `update${moduleName.charAt(0).toUpperCase() + moduleName.slice(1)}ModuleUIState`;
         if (window[updateFuncName] && typeof window[updateFuncName] === 'function') {
-            console.log(`모듈 로드 후, ${updateFuncName} 함수를 호출합니다.`);
+            console.debug(`모듈 로드 후, ${updateFuncName} 함수를 호출합니다.`);
             window[updateFuncName]();
         } else {
             setUIState(false);
@@ -118,12 +138,14 @@ async function moduleLoader(moduleName, displayArea) {
     }
 }
 
+// DOM 콘텐츠가 모두 로드된 다음 실행되는 이벤트 리스너
 document.addEventListener('DOMContentLoaded', () => {
     console.debug('main.js 파일 로드 및 실행 시작');
 
     const mainContent = document.getElementById('mainContent').querySelector('.main__module-container');
     const sidebarLink = document.querySelectorAll('.sidebar a[data-module]');
-    
+
+    // 모든 DOM 요소를 elements 객체에 할당
     elements = {
         startButton: document.querySelector('.bottom-bar__start-button'),
         stopButton: document.querySelector('.bottom-bar__stop-button'),
@@ -132,13 +154,14 @@ document.addEventListener('DOMContentLoaded', () => {
         portInput: document.getElementById('portInput'),
         targetInput: document.getElementById('targetInput'),
         statusMessage: document.getElementById('statusMessage'),
-        log: document.getElementById('log'),
+        logArea: document.getElementById('logArea'),
         sidebarLink: sidebarLink,
         hamburgerMenu: document.querySelector('.header__hamburger-menu')
     };
-    
-    initUtils(elements); //utils.js 초기화
 
+    initUtils(elements); // 유틸리티 함수 초기화
+
+    // 이벤트 리스너 설정
     if (elements.ipInput) {
         elements.ipInput.addEventListener('input', handleIpInput);
         elements.ipInput.addEventListener('blur', handleIpBlur);
@@ -147,40 +170,56 @@ document.addEventListener('DOMContentLoaded', () => {
         elements.portInput.addEventListener('input', (event) => {
             normalizeValue(event.target);
         });
-        elements.portInput.addEventListener('blur', (event) => {
-            normalizeValue(event.target);
-        });
+        elements.portInput.addEventListener('blur', handlePortBlur);
     }
-
     if (elements.autoCheckbox) {
         elements.autoCheckbox.addEventListener('change', () => {
             const inputDisable = elements.autoCheckbox.checked;
             if (elements.ipInput) elements.ipInput.disabled = inputDisable;
             if (elements.portInput) elements.portInput.disabled = inputDisable;
-            if (inputDisable) {
-                if (elements.ipInput) elements.ipInput.value = DEFAULT_IP;
-            }
+            setUIState(isRun);
         })
     }
+    if (elements.targetInput) {
+        elements.targetInput.addEventListener('input', () => {
+            setUIState(isRun);
+        });
+    }
 
-    //버튼 이벤트 리스너 연결
     if (elements.startButton) {
         elements.startButton.addEventListener('click', async () => {
+            // 모듈별 설정값을 가져오는 함수가 있는지 확인
             if (!window.getModuleConfig || typeof window.getModuleConfig !== 'function') {
                 console.error("공격 모듈의 설정값을 가져오는 함수가 없습니다.");
                 updateStatus('ERROR', 'red');
                 return;
             }
+
             const moduleConfig = window.getModuleConfig();
-            
-            await startAttack({ ...moduleConfig, attack_name: currentModule });
+            // 선택된 공격 타입이 있는지 확인
+            if (!moduleConfig.types || moduleConfig.types.length === 0) {
+                console.error("선택된 공격 타입이 없습니다.");
+                updateStatus('ERROR', 'red');
+                return;
+            }
+
+            const attackParams = getAttackParams();
+            // 최종 공격 설정 객체 생성
+            const fullConfig = {
+                ...moduleConfig,
+                attack_name: window.currentModule,
+                target_url: attackParams.target,
+                attacker_ip: attackParams.ip,
+                attacker_port: attackParams.port
+            };
+
+            await startAttack(fullConfig);
         });
     }
-    if (elements.stopButton) { 
+    if (elements.stopButton) {
         elements.stopButton.addEventListener('click', stopAttack);
     }
 
-    //초기화
     sidebarNavigation(sidebarLink, mainContent);
-    setUIState(false, true);
+    setUIState(false);
 });

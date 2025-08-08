@@ -1,102 +1,86 @@
 # Simulator/routes/module_routes.py
-
 from flask import Blueprint, request, jsonify, Response
 import uuid
-import json
 import logging
 
-from Simulator.utils.logging_manager import *
-from Simulator.utils.attack_manager import *
-
+from Simulator.utils.logging_manager import setup_logger, stream_logs_to_sse
+import Simulator.utils.attack_manager as am
 from Simulator.modules.reconnaissance import Reconnaissance
+
 
 module_bp = Blueprint('module_bp', __name__)
 logger = logging.getLogger(__name__)
 
 MODULE_MAP = {
-    "reconnaissance": Reconnaissance
+    "reconnaissance": Reconnaissance,
 }
 
 @module_bp.route('/<module>/start', methods=['POST'])
 def start_attack_endpoint(module):
-    data = request.json # 요청 본문에서 JSON 데이터 파싱
-
-    # 요청 데이터에서 필요한 인자들을 추출
+    data = request.json
     attack_name = data.get('attack_name')
-    attack_type = data.get('attack_type')
+    attack_type = data.get('types')
     target_url = data.get('target_url')
-
-    logger.info(f"target: {target_url}")
+    self_command = data.get('selfCommand')
     
-    attacker_ip = data.get('attacker_ip') 
-    attacker_port = data.get('attacker_port')
-    scapy_packet_type = data.get('scapy_packet_type') 
-    scapy_count = data.get('scapy_count', 100) 
-
-    if not target_url:
+    # 필수 입력값 검증
+    if not target_url and 'self' not in (attack_type or []):
         logger.warning("대상 URL 없이 공격 시작 요청 받음. 요청을 거부합니다.")
         return jsonify({"status": "error", "message": "대상 URL을 입력해주세요."}), 400
 
-    if not target_url:
+    if not attack_type:
         logger.warning("공격 유형 이름 없이 공격 시작 요청 받음. 요청을 거부합니다.")
         return jsonify({"status": "error", "message": "공격 유형을 지정해주세요"}), 400
-    
-    attack_module_instance = None
-    attack_function = None
-    
-    attack_module_class = MODULE_MAP.get(attack_name)
 
-    try:
-        attack_module_instance = attack_module_class(target=target_url)
-        attack_function = attack_module_instance.run
+    # 모듈 클래스 가져오기
+    attack_module_class = MODULE_MAP.get(attack_name)
+    if not attack_module_class:
+        logger.error(f"알 수 없는 공격 모듈: {attack_name}")
+        return jsonify({"status": "error", "message": f"알 수 없는 공격 모듈: {attack_name}"}), 404
+
+    attack_id = str(uuid.uuid4())
     
-    except Exception as e:
-        logger.error(f"{attack_name} 인스턴스 초기화 중 오류 발생: {e}", exc_info=True)
-        return jsonify({"status": "error", "message": f"공격 모듈 초기화 중 오류 발생: {e}"}), 500
-    
-    if not attack_module_instance or not attack_function:
-        logger.error("공격 모듈 인스턴스 또는 실행 함수를 초기화하지 못했습니다.")
-        return jsonify({"status": "error", "message": "공격 초기화에 실패했습니다."}), 500
-    
-    attack_id = str(uuid.uuid4()) #공격에 대한 고유 UUID 생성
-    
+    # 공격 인자 설정
     attack_args = {
-        'target': target_url,
+        'target_url': target_url,
         'types': attack_type,
-        'attacker_ip': attacker_ip,     # 공격자 IP 주소
-        'attacker_port': attacker_port, # 공격자 포트
-        'scapy_packet_type': scapy_packet_type, # Scapy 패킷 유형
-        'scapy_count': scapy_count,     # Scapy 패킷 개수
+        'attacker_ip': data.get('attacker_ip'),
+        'attacker_port': data.get('attacker_port'),
+        'scapy_packet_type': data.get('scapy_packet_type'),
+        'scapy_count': data.get('scapy_count', 100),
+        'selfCommand': self_command,
+        'attack_name': attack_name
     }
+
+    logger.debug(f"{target_url}에 대한 '{attack_name}' 시작 요청 받음. 전달 인자: {attack_args}")
+    attack_instance = attack_module_class(target=target_url)
     
-    log_attack_name = attack_name if attack_name else f"{attack_name} on {target_url}"
-    logger.info(f"{target_url} 에 대한 '{attack_name}' 시작 요청 받음. 전달 인자: {attack_args}")
-    
-    success, message = init_attack(
-        function=attack_function, 
-        name=log_attack_name, 
+    # 공격 시작
+    success, message = am.init_attack(
+        function=attack_instance.run,  # 인스턴스의 run 메서드를 호출합니다.
+        name=attack_name,
         id=attack_id,
-        type=attack_type, 
         **attack_args
     )
     
     if success:
         return jsonify({"status": "success", "message": message, "attack_id": attack_id})
     else:
+        # init_attack 실패 시, 추가적인 정리 필요 없음 (init_attack 내부에서 처리)
         return jsonify({"status": "error", "message": message}), 500
 
-    
 @module_bp.route('/<module>/stop', methods=['POST'])
-def stop_attack_endpoint(module): #공격 중지
+def stop_attack_endpoint(module):
     logger.info("공격 중지 요청")
-    success, message = stop_attack()
+    # 패킷 매니저 중지 로직은 stop_attack 내부에 포함되어 있으므로 중복 호출 제거
+    success, message = am.stop_attack()
     return jsonify({"status": "success" if success else "error", "message": message})
 
 @module_bp.route('/attack_status', methods=['GET'])
-def get_attack_status_endpoint(): #공격 상태 정보 반환
-    logger.info("공격 상태 요청")
-    return jsonify(get_attack_status())
+def get_attack_status_endpoint():
+    logger.debug("공격 상태 요청")
+    return jsonify(am.get_attack_status())
 
 @module_bp.route('/sse')
-def stream_logs(): #실시간 로그 스트리밍
-    return Response(get_sse_generator(), mimetype="text/event-stream")
+def stream_logs():
+    return Response(stream_logs_to_sse(), mimetype="text/event-stream")
