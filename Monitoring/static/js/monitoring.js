@@ -1,3 +1,5 @@
+// monitoring.js
+
 // 1. Configuration Constants: Store all configurable values in one place.
 //    네이밍 컨벤션: UPPER_SNAKE_CASE (상수)
 const MONITORING_CONFIG = {
@@ -19,18 +21,20 @@ const DOM_ELEMENTS = {
     downloadButton: document.getElementById('downloadButton'),
 
     // Status Indicators
-    packetStatusSpan: document.getElementById('packetStatus'), // 상단 패킷 상태 표시 span (id="packetStatus")
-    monitoringStatusText: document.getElementById('packetStatusText'), // 하단 모니터링 상태 메시지 p (id="monitoringStatusText")
+    // ⭐ 수정된 부분: 'statusMessage' ID와 일치하도록 변경
+    packetStatusSpan: document.getElementById('statusMessage'),
+    monitoringStatusText: document.getElementById('packetStatusText'),
 
     // Packet Log Table
-    packetLogHeader: document.getElementById('packetLogHeader'), // H2 태그 (id="packetLogHeader")
-    packetLogTableBody: document.getElementById('packetLogBody') // <tbody> 태그 (id="packetLogBody")
+    packetLogHeader: document.getElementById('packetLogHeader'),
+    packetLogTableBody: document.getElementById('packetLogBody'),
+    logContainer: document.querySelector('.log-container')
 };
 
 // Global variable to hold the EventSource connection.
 // 네이밍 컨벤션: camelCase (변수)
 let currentEventSource = null;
-// packetDisplayNumber 변수는 이제 필요 없습니다. (백엔드에서 번호를 받아오므로)
+let currentStatusType = 'normal';
 
 // --- Utility Functions ---
 // 네이밍 컨벤션: camelCase (함수)
@@ -58,15 +62,14 @@ const htmlEscape = (text) => {
 
 /**
  * 4. 상단 연결 상태(PacketStatus)를 업데이트하고 CSS 클래스를 변경하는 함수
- * @param {string} statusText - 표시할 상태 텍스트 (예: "상태 : 정상")
- * @param {string} statusType - 상태의 종류 ('normal', 'warning', 'error') -> CSS 클래스에 해당
+ * @param {string} statusText - 표시할 상태 텍스트 (예: "RUNNING")
+ * @param {string} statusType - 상태의 종류 ('green', 'orange', 'red') -> CSS 클래스에 해당
  */
-const updatePacketStatus = (statusText, statusType) => {
-    DOM_ELEMENTS.packetStatusSpan.textContent = statusText;
-
-    // 모든 상태 클래스를 제거하고, 현재 상태 타입에 맞는 클래스만 추가
-    DOM_ELEMENTS.packetStatusSpan.classList.remove('normal', 'warning', 'error');
+const updateStatus = (statusText, statusType = 'green') => {
+    DOM_ELEMENTS.packetStatusSpan.textContent = `${statusText}`;
+    DOM_ELEMENTS.packetStatusSpan.className = '';
     DOM_ELEMENTS.packetStatusSpan.classList.add(statusType);
+    currentStatusType = statusType;
 };
 
 /**
@@ -94,18 +97,14 @@ const updateButtonStates = (isMonitoringActive) => {
  * @returns {string[]} - 테이블 한 행에 들어갈 데이터 배열 (각 요소는 이미 HTML 이스케이프 처리됨)
  */
 const formatPacketToRowData = (packetData) => {
-    // 모든 데이터는 백엔드에서 받아온 필드 이름을 직접 사용합니다.
-    // 필드 이름은 백엔드 API 응답과 정확히 일치해야 합니다.
-    // 예시: 백엔드에서 'No'를 'packet_number'로 보낸다면 packetData.packet_number 사용.
-    // 여기서는 예시로 가장 직관적인 이름을 사용했습니다.
     return [
-        htmlEscape(packetData.no),       // No (예: packetData.packet_number)
-        htmlEscape(packetData.time),     // Time (예: packetData.timestamp_str, "00:00:00.000" 형태)
-        htmlEscape(packetData.src_ip),   // Src IP (예: packetData.src_ip_with_port)
-        htmlEscape(packetData.dst_ip),   // Dst IP (예: packetData.dst_ip_with_port)
-        htmlEscape(packetData.protocol), // Protocol
-        htmlEscape(packetData.length),   // Length
-        htmlEscape(packetData.info)      // Info (예: packetData.detailed_info)
+        htmlEscape(packetData.no),
+        htmlEscape(packetData.time),
+        htmlEscape(packetData.src_ip),
+        htmlEscape(packetData.dst_ip),
+        htmlEscape(packetData.protocol),
+        htmlEscape(packetData.length),
+        htmlEscape(packetData.info)
     ];
 };
 
@@ -114,25 +113,22 @@ const formatPacketToRowData = (packetData) => {
  * @param {string[]} rowData - 테이블 한 행에 들어갈 데이터 배열
  */
 const addPacketRowToTable = (rowData) => {
-    const tableRow = document.createElement('tr'); // 새로운 <tr> 요소를 만듭니다.
-    tableRow.classList.add('packet-entry'); // CSS 스타일링을 위한 클래스 추가 (케밥 케이스)
+    const tableRow = document.createElement('tr');
+    tableRow.classList.add('packet-entry');
 
     rowData.forEach(item => {
         const tableData = document.createElement('td');
-        tableData.innerHTML = item; // 이미 htmlEscape 처리된 데이터가 들어온다고 가정
+        tableData.innerHTML = item;
         tableRow.appendChild(tableData);
     });
 
     DOM_ELEMENTS.packetLogTableBody.appendChild(tableRow);
 
-    // 로그 개수가 최대 설정값(MONITORING_CONFIG.MAX_LOG_ENTRIES)을 초과하면,
-    // 가장 오래된 행(첫 번째 자식 <tr>)을 제거합니다.
     if (DOM_ELEMENTS.packetLogTableBody.children.length > MONITORING_CONFIG.MAX_LOG_ENTRIES) {
         DOM_ELEMENTS.packetLogTableBody.removeChild(DOM_ELEMENTS.packetLogTableBody.firstChild);
     }
 
-    // 스크롤을 항상 가장 아래로 이동시켜 최신 패킷이 보이도록 합니다.
-    DOM_ELEMENTS.packetLogTableBody.scrollTop = DOM_ELEMENTS.packetLogTableBody.scrollHeight;
+    DOM_ELEMENTS.logContainer.scrollTop = DOM_ELEMENTS.logContainer.scrollHeight;
 };
 
 /**
@@ -149,12 +145,8 @@ const setupPacketStream = () => {
     currentEventSource.onopen = () => {
         console.log("SSE connection opened successfully.");
         updateButtonStates(true);
-        // packetDisplayNumber 초기화 로직은 이제 필요 없습니다.
-
-        DOM_ELEMENTS.packetLogTableBody.innerHTML = ''; // 테이블 내용 비우기
-
-        // 상단/하단 상태 메시지 업데이트
-        updatePacketStatus('상태 : 정상', 'normal');
+        DOM_ELEMENTS.packetLogTableBody.innerHTML = '';
+        updateStatus('RUNNING', 'green');
         updateMonitoringStatusText("실시간 패킷 모니터링이 시작되었습니다.");
     };
 
@@ -164,29 +156,26 @@ const setupPacketStream = () => {
 
             if (data.error) {
                 updateMonitoringStatusText(`오류: ${htmlEscape(data.error)}`);
-                updatePacketStatus('상태 : 오류', 'error');
+                updateStatus('ERROR', 'red');
                 handleStopMonitoring();
                 return;
             }
 
             const rowData = formatPacketToRowData(data);
-            addPacketRowToTable(rowData); // 테이블에 행 추가
+            addPacketRowToTable(rowData);
 
-            // TODO: 패킷 데이터 분석 후 "안전" 또는 "위험" 판단 로직 추가 (필요 시)
-            // 백엔드에서 위험 플래그(예: data.is_suspicious)를 보낸다면:
-            // if (data.is_suspicious) {
-            //     updatePacketStatus('상태 : 위험 감지!', 'warning'); // 또는 'error'
-            // } else {
-            //     // 현재 상태가 이미 'warning' 또는 'error'가 아니라면 'normal'로 유지
-            //     if (DOM_ELEMENTS.packetStatusSpan.classList.contains('normal')) {
-            //         updatePacketStatus('상태 : 정상', 'normal');
-            //     }
-            // }
+            if (data.is_suspicious) {
+                updateStatus('SUSPICIOUS', 'orange');
+            } else {
+                if (currentStatusType !== 'orange' && currentStatusType !== 'red') {
+                    updateStatus('RUNNING', 'green');
+                }
+            }
 
         } catch (e) {
             console.error("Error parsing message or processing data:", e, event.data);
             updateMonitoringStatusText(`데이터 파싱 오류: ${htmlEscape(e.data)}`);
-            updatePacketStatus('상태 : 오류', 'error');
+            updateStatus('ERROR', 'red');
         }
     };
 
@@ -195,10 +184,10 @@ const setupPacketStream = () => {
 
         if (currentEventSource.readyState === EventSource.CLOSED) {
             updateMonitoringStatusText("패킷 스트림 연결이 종료되었습니다.");
-            updatePacketStatus('상태 : 종료', 'error'); // 종료는 오류와 유사하게 빨간색으로 표시
+            updateStatus('STOPPED', 'red');
         } else {
             updateMonitoringStatusText("패킷 스트림 연결 오류 발생. 콘솔을 확인하세요.");
-            updatePacketStatus('상태 : 오류', 'error');
+            updateStatus('ERROR', 'red');
         }
         handleStopMonitoring();
     };
@@ -213,7 +202,7 @@ const handleStartMonitoring = () => {
         return;
     }
     updateMonitoringStatusText("패킷 스트림 연결 중...");
-    updatePacketStatus('상태 : 연결 중...', 'normal'); // 연결 중일 때는 일단 정상 계열 색상
+    updateStatus('CONNECTING', 'green');
     setupPacketStream();
 };
 
@@ -245,18 +234,17 @@ const handleStopMonitoring = async () => {
     }
 
     updateButtonStates(false);
-    updateMonitoringStatusText("모니터링을 시작하려면 [시작] 버튼을 눌러주세요");
-    updatePacketStatus('상태 : 대기 중', 'normal');
+    updateStatus('IDLE', 'green');
+    updateMonitoringStatusText('모니터링을 시작하려면 [시작] 버튼을 눌러주세요');
 };
 
 /**
  * 12. Clear Log Handler (`handleClearLog`)
  */
 const handleClearLog = () => {
-    DOM_ELEMENTS.packetLogTableBody.innerHTML = ''; // 테이블 내용 전체 비우기
-    // packetDisplayNumber 초기화 로직은 이제 필요 없습니다.
+    DOM_ELEMENTS.packetLogTableBody.innerHTML = '';
     updateMonitoringStatusText("로그가 지워졌습니다.");
-    DOM_ELEMENTS.packetLogTableBody.scrollTop = DOM_ELEMENTS.packetLogTableBody.scrollHeight;
+    DOM_ELEMENTS.logContainer.scrollTop = DOM_ELEMENTS.logContainer.scrollHeight;
 };
 
 /**
@@ -277,6 +265,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 페이지 로드 시 초기 버튼 상태 및 메시지 설정
     updateButtonStates(false);
-    updatePacketStatus('상태 : 대기 중', 'normal');
+    updateStatus('IDLE', 'green');
     updateMonitoringStatusText('모니터링을 시작하려면 [시작] 버튼을 눌러주세요');
 });
