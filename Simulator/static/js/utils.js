@@ -44,7 +44,6 @@ export function updateStatus(statusText, statusType = 'green') {
  **/
 export function setUIState(runState) {
     isRun = runState;
-
     // 시작 버튼 로직  (targetInput과 모듈 선택으로 활성화 여부 결정)
     const isTargetEmpty = !targetInput || targetInput.value.trim() === '';
     let isModuleSelected = false;
@@ -52,7 +51,11 @@ export function setUIState(runState) {
     // 현재 모듈에 대한 설정값을 가져오는 함수가 존재할 경우
     if (window.getModuleConfig && typeof window.getModuleConfig === 'function') {
         const moduleConfig = window.getModuleConfig();
-        isModuleSelected = moduleConfig.types && moduleConfig.types.length > 0;
+        if (window.currentModule === 'manual' && moduleConfig.command) {
+            isModuleSelected = moduleConfig.command.trim() !== '';
+        } else if (window.currentModule !== 'manual') {
+            isModuleSelected = moduleConfig.types && moduleConfig.types.length > 0;
+        }
     }
 
     if (startButton) {
@@ -80,13 +83,13 @@ export function setUIState(runState) {
         });
     }
 
-    // 현재 로드된 모듈의 UI 상태 업데이트 함수를 동적으로 호출
-    if (window.currentModule) {
-        const updateFuncName = `update${window.currentModule.charAt(0).toUpperCase() + window.currentModule.slice(1)}ModuleUIState`;
-        if (window[updateFuncName] && typeof window[updateFuncName] === 'function') {
-            window[updateFuncName]();
-        }
-    }
+    // // 현재 로드된 모듈의 UI 상태 업데이트 함수를 동적으로 호출
+    // if (window.currentModule) {
+    //     const updateFuncName = `update${window.currentModule.charAt(0).toUpperCase() + window.currentModule.slice(1)}ModuleUIState`;
+    //     if (window[updateFuncName] && typeof window[updateFuncName] === 'function') {
+    //         window[updateFuncName]();
+    //     }
+    // }
 }
 
 /**
@@ -288,7 +291,6 @@ export function connectSSE() {
     if (sse) { //기존 연결이 있으면 닫기
         sse.close();
     }
-
     sse = new EventSource('/sse'); //새로운 SSE 연결 생성
 
     //log eventListener: 서버에서 전송된 로그 메시지를 처리
@@ -413,8 +415,8 @@ export async function startAttack(moduleConfig) {
 
 // 공격 시뮬레이션 중지
 export async function stopAttack() {
-    setUIState(false);
     updateStatus('STOP', 'yellow');
+    setUIState(false);
 
     try {
         // 현재 활성화된 모듈의 이름을 가져옴
@@ -427,14 +429,16 @@ export async function stopAttack() {
         }
 
         const url = `/${activeModule}/stop`;
-
         const response = await fetch(url, { method: 'POST' });
-        const result = await response.json();
 
-        if (result.success) {
+        if (response.ok) { // 응답 상태 코드가 200번대인지 확인
+            const result = await response.json();
             console.debug('공격 중지 요청 성공:', result.message);
+            updateStatus('IDLE', 'green');
         } else {
-            console.error('공격 중지 요청 실패:', result.message);
+            // 응답이 성공적이지 않을 경우, 텍스트로 오류 메시지 출력
+            const errorText = await response.text();
+            console.error('공격 중지 요청 실패:', errorText);
             updateStatus('ERROR', 'red');
         }
     } catch (error) {

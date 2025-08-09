@@ -1,97 +1,65 @@
-<div class="analysis-module module-content" id="analysis-module">
-    <div class="module-header">
-        <h2>Analysis (분석)</h2>
-        <span class="status-indicator" id="analysis-overall-status">Status: Idle</span>
-    </div>
+<!DOCTYPE html>
+<html lang="ko">
 
-    <div class="module-section">
-        <h3>설정</h3>
-        <div class="input-group">
-            <label for="analysisTargetUrl">대상 URL:</label>
-            <input type="text" id="analysisTargetUrl" value="http://localhost:3000/">
-        </div>
-        <div class="input-group">
-            <label for="analysisScanType">스캔 유형:</label>
-            <select id="analysisScanType">
-                <option value="directory">디렉토리/파일 열거</option>
-                <option value="vulnerability">취약점 (SQLi/XSS) 스캔</option>
-                <option value="fingerprinting">기술 핑거프린팅</option>
-            </select>
-        </div>
-        <div class="controls">
-            <button id="startAnalysis" class="button primary">분석 시작</button>
-            <button id="stopAnalysis" class="button danger" disabled>분석 중지</button>
-        </div>
-        <p class="status-message" id="analysisStatusMessage">분석을 시작해 주세요.</p>
-    </div>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>분석 시뮬레이터</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/module.css') }}">
+</head>
 
-    <div class="module-section">
-        <h3>결과</h3>
-        <div class="results-container">
-            <h4>발견된 경로</h4>
-            <div class="table-container">
-                <table id="pathResultsTable" class="results-table">
-                    <thead>
-                        <tr>
-                            <th>시간</th>
-                            <th>URL</th>
-                            <th>상태 코드</th>
-                            <th>본문 길이</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        </tbody>
-                </table>
-            </div>
+<body>
+    <div class="module">
+        <section class="module__header">
+            <h2 class="module__title">Analysis</h2>
+            <p class="module__description">
+                정찰 단계에서 수집된 정보를 바탕으로 웹 애플리케이션의 취약점을 심층적으로 분석합니다.
+                자동화된 도구를 사용하여 잠재적인 보안 문제를 탐지합니다.
+            </p>
+        </section>
 
-            <h4>발견된 취약점</h4>
-            <div class="table-container">
-                <table id="vulnerabilityResultsTable" class="results-table">
-                    <thead>
-                        <tr>
-                            <th>시간</th>
-                            <th>URL</th>
-                            <th>유형</th>
-                            <th>탐지 여부</th>
-                            <th>상태 코드</th>
-                            <th>페이로드</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        </tbody>
-                </table>
-            </div>
+        <hr class="divider">
 
-            <h4>식별된 기술</h4>
-            <div class="table-container">
-                <table id="techResultsTable" class="results-table">
-                    <thead>
-                        <tr>
-                            <th>시간</th>
-                            <th>URL</th>
-                            <th>기술</th>
-                            <th>상태 코드</th>
-                            <th>신뢰도</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        </tbody>
-                </table>
-            </div>
+        <section class="config">
+            <h2 class="module__title">Setting</h2>
+            <p class="module__description">
+                실행 할 분석 도구를 선택하세요. 여러 도구를 동시에 선택할 수 있습니다.
+            </p>
 
-            <h4>분석 로그</h4>
-            <div class="log-area" id="analysisLogArea">
+            <div class="config-item">
+                <div class="item-list">
+                    <label class="item__label">
+                        <input class="item__checkbox" id="nuclei" type="checkbox" value="Nuclei">Nuclei
+                        <span class="item__description">
+                            : Nuclei 템플릿을 사용하여 다양한 웹 취약점을 스캔합니다.
+                        </span>
+                    </label>
                 </div>
-        </div>
-    </div>
-</div>
 
-<div id="analysisDetailModal" class="modal">
-    <div class="modal-content">
-        <span class="close-button">&times;</span>
-        <h2>상세 정보</h2>
-        <pre id="analysisModalContent"></pre>
-    </div>
-</div>
+                <div class="item-list">
+                    <label class="item__label">
+                        <input class="item__checkbox" id="wapiti" type="checkbox" value="Wapiti">Wapiti
+                        <span class="item__description">
+                            : 웹 애플리케이션의 취약점을 탐지하는 웹 애플리케이션 스캐너입니다.
+                        </span>
+                    </label>
+                </div>
+            </div>
+        </section>
 
-<script src="{{ url_for('static', filename='js/analysis.js') }}"></script>
+        <hr class="divider">
+
+        <section class="log">
+            <h2 class="module__title">Log</h2>
+            <div class="log__area" id="logArea">
+                <p class="log__description">시뮬레이션 로그가 여기에 표시됩니다.</p>
+            </div>
+        </section>
+    </div>
+
+    <hr class="divider">
+
+    <script src="{{ url_for('static', filename='js/analysis.js') }}" type="module"></script>
+</body>
+
+</html>

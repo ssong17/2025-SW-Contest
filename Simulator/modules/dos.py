@@ -2,6 +2,7 @@ import threading
 import queue
 import time
 import re
+import socket
 from typing import Dict, Any, List
 from urllib.parse import urlparse
 

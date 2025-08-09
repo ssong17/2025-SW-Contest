@@ -1,24 +1,73 @@
-<div class="module-content">
-    <h2>Generic Attack Module (Juice Shop Score Board)</h2>
-    <p>
-        이 모듈은 Juice Shop의 스코어 보드에 영향을 줄 수 있는 일반적인 취약점들을 탐지하고 시도합니다.
-        관리자 패널 접근, SQL 인젝션, XSS 등을 시도할 수 있습니다.
-    </p>
+<!DOCTYPE html>
+<html lang="ko">
 
-    <div class="input-group">
-        <label for="genericTargetUrl">Target URL (Juice Shop):</label>
-        <input type="text" id="genericTargetUrl" value="http://localhost:3000/" placeholder="e.g., http://localhost:3000/">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>일반 시뮬레이터</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/module.css') }}">
+</head>
+
+<body>
+    <div class="module">
+        <section class="module__header">
+            <h2 class="module__title">Generic</h2>
+            <p class="module__description">
+                Netcat, Socat, Rsync와 같은 범용 네트워크 도구를 사용하여 다양한 시나리오를 시뮬레이션하는 모듈입니다.
+            </p>
+        </section>
+
+        <hr class="divider">
+
+        <section class="config">
+            <h2 class="module__title">Setting</h2>
+            <p class="module__description">
+                실행 할 도구를 선택하세요. 여러 도구를 동시에 선택할 수 있습니다.
+            </p>
+
+            <div class="config-item">
+                <div class="item-list">
+                    <label class="item__label">
+                        <input class="item__checkbox" id="netcat" type="checkbox" value="Netcat">Netcat
+                        <span class="item__description">
+                            : 네트워크 연결을 생성하고 데이터를 읽고 씁니다.
+                        </span>
+                    </label>
+                </div>
+
+                <div class="item-list">
+                    <label class="item__label">
+                        <input class="item__checkbox" id="socat" type="checkbox" value="Socat">Socat
+                        <span class="item__description">
+                            : 두 개의 양방향 데이터 스트림을 연결하는 다용도 릴레이 도구입니다.
+                        </span>
+                    </label>
+                </div>
+
+                <div class="item-list">
+                    <label class="item__label">
+                        <input class="item__checkbox" id="rsync" type="checkbox" value="Rsync">Rsync
+                        <span class="item__description">
+                            : 파일 및 디렉터리를 효율적으로 동기화합니다.
+                        </span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="log">
+            <h2 class="module__title">Log</h2>
+            <div class="log__area" id="logArea">
+                <p class="log__description">시뮬레이션 로그가 여기에 표시됩니다.</p>
+            </div>
+        </section>
     </div>
 
-    <div class="button-group">
-        <button id="startGenericScan">Start Generic Scan</button>
-        <button id="stopGenericScan" class="danger">Stop Generic Scan</button>
-        <span id="genericStatus" class="status-indicator">Status: IDLE</span>
-    </div>
+    <hr class="divider">
 
-    <h3>Scan Results</h3>
-    <div class="scan-results" id="genericResults">
-        </div>
-</div>
+    <script src="{{ url_for('static', filename='js/generic.js') }}" type="module"></script>
+</body>
 
-<script src="{{ url_for('static', filename='js/generic.js') }}"></script>
+</html>

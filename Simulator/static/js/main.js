@@ -58,7 +58,6 @@ function sidebarNavigation(moduleLinker, displayArea) {
 async function moduleLoader(moduleName, displayArea) {
     try {
         updateStatus('LOADING', 'orange');
-        setUIState(false);
 
         // 서버에 모듈 HTML 요청
         const response = await fetch(`/modules/${moduleName}`);
@@ -119,7 +118,7 @@ async function moduleLoader(moduleName, displayArea) {
             window[initFuncName]();
         }
 
-        // 모듈별 UI 상태 업데이트 함수 동적 호출
+        //모듈별 UI 상태 업데이트 함수 동적 호출
         const updateFuncName = `update${moduleName.charAt(0).toUpperCase() + moduleName.slice(1)}ModuleUIState`;
         if (window[updateFuncName] && typeof window[updateFuncName] === 'function') {
             console.debug(`모듈 로드 후, ${updateFuncName} 함수를 호출합니다.`);
@@ -128,6 +127,7 @@ async function moduleLoader(moduleName, displayArea) {
             setUIState(false);
         }
 
+        setUIState(isRun);
         updateStatus('IDLE', 'green');
     } catch (error) {
         console.error(`모듈 '${moduleName}' 로드 실패:`, error);
@@ -188,6 +188,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (elements.startButton) {
         elements.startButton.addEventListener('click', async () => {
+            //window.currentModule이 유효한지 먼저 확인
+            if (!window.currentModule) {
+                console.error("선택된 모듈이 없습니다.");
+                updateStatus('ERROR', 'red');
+                return;
+            }
+
             // 모듈별 설정값을 가져오는 함수가 있는지 확인
             if (!window.getModuleConfig || typeof window.getModuleConfig !== 'function') {
                 console.error("공격 모듈의 설정값을 가져오는 함수가 없습니다.");
@@ -217,7 +224,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     if (elements.stopButton) {
-        elements.stopButton.addEventListener('click', stopAttack);
+        elements.stopButton.addEventListener('click', async () => {
+            //window.currentModule이 유효한지 먼저 확인
+            if (!window.currentModule) {
+                console.error("실행 중인 모듈을 찾을 수 없습니다");
+                updateStatus('ERROR', 'red');
+                return;
+            } await stopAttack();
+        });
     }
 
     sidebarNavigation(sidebarLink, mainContent);

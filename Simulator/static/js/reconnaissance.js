@@ -57,5 +57,6 @@ window.initReconnaissanceModule = function () {
     elements.allRecon.forEach(check => {
         if (check) check.checked = false;
     });
-    setUIState(isRun);
+
+    window.updateReconnaissanceModuleUIState();
 }

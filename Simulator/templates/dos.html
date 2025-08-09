@@ -1,50 +1,74 @@
-<div class="dos-module module-content" id="dos-module">
-    <div class="module-header">
-        <h2>DoS (서비스 거부)</h2>
-        <span class="status-indicator" id="dos-overall-status">Status: Idle</span>
-    </div>
+<!DOCTYPE html>
+<html lang="ko">
 
-    <div class="module-section">
-        <h3>설정</h3>
-        <div class="input-group">
-            <label for="dosTargetUrl">대상 URL:</label>
-            <input type="text" id="dosTargetUrl" value="http://localhost:3000/">
-        </div>
-        <div class="input-group">
-            <label for="concurrentRequests">동시 요청 수 (스레드/워커):</label>
-            <input type="number" id="concurrentRequests" value="10" min="1">
-        </div>
-        <div class="input-group">
-            <label for="attackDuration">공격 지속 시간 (초, 0은 무한대):</label>
-            <input type="number" id="attackDuration" value="30" min="0">
-        </div>
-        <div class="controls">
-            <button id="startDos" class="button primary">DoS 공격 시작</button>
-            <button id="stopDos" class="button danger" disabled>DoS 공격 중지</button>
-        </div>
-        <p class="status-message" id="dosStatusMessage">DoS 공격을 시작해 주세요.</p>
-    </div>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DoS 시뮬레이터</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/module.css') }}">
+</head>
 
-    <div class="module-section">
-        <h3>실시간 모니터링</h3>
-        <div class="dos-metrics">
-            <p>총 요청 수: <span id="totalRequests">0</span></p>
-            <p>성공 요청 수: <span id="successfulRequests">0</span></p>
-            <p>오류 요청 수: <span id="errorRequests">0</span></p>
-        </div>
+<body>
+    <div class="module">
+        <section class="module__header">
+            <h2 class="module__title">DoS</h2>
+            <p class="module__description">
+                대상 서버에 대량의 트래픽을 보내거나, 서버의 리소스를 고갈시켜 정상적인 서비스 제공을 방해하는 과정입니다.
+                이를 통해 서버의 가용성을 시험하고, 방어 체계의 취약점을 분석할 수 있습니다.
+            </p>
+        </section>
 
-        <h4>DoS 공격 로그</h4>
-        <div class="log-area" id="dosLogArea">
+        <hr class="divider">
+
+        <section class="config">
+            <h2 class="module__title">Setting</h2>
+            <p class="module__description">
+                실행할 DoS 도구를 선택하세요.
+            </p>
+
+            <div class="config-item">
+                <div class="item-list">
+                    <label class="item__label">
+                        <input class="item__checkbox" id="hping3" type="checkbox" value="Hping3">Hping3
+                        <span class="item__description">
+                            : SYN Flooding과 같은 네트워크 계층 공격을 시뮬레이션합니다.
+                        </span>
+                    </label>
+                </div>
+
+                <div class="item-list">
+                    <label class="item__label">
+                        <input class="item__checkbox" id="slowloris" type="checkbox" value="Slowloris">Slowloris
+                        <span class="item__description">
+                            : HTTP Keep-Alive 요청을 사용하여 서버의 연결 풀을 고갈시킵니다.
+                        </span>
+                    </label>
+                </div>
+
+                <div class="item-list">
+                    <label class="item__label">
+                        <input class="item__checkbox" id="goldeneye" type="checkbox" value="GoldenEye">GoldenEye
+                        <span class="item__description">
+                            : HTTP POST 요청을 통해 서버 리소스를 과부하 시킵니다.
+                        </span>
+                    </label>
+                </div>
             </div>
-    </div>
-</div>
+        </section>
 
-<div id="dosDetailModal" class="modal">
-    <div class="modal-content">
-        <span class="close-button">&times;</span>
-        <h2>상세 정보</h2>
-        <pre id="dosModalContent"></pre>
-    </div>
-</div>
+        <hr class="divider">
 
-<script src="{{ url_for('static', filename='js/dos.js') }}"></script>
+        <section class="log">
+            <h2 class="module__title">Log</h2>
+            <div class="log__area" id="logArea">
+                <p class="log__description">시뮬레이션 로그가 여기에 표시됩니다.</p>
+            </div>
+        </section>
+    </div>
+
+    <hr class="divider">
+
+    <script src="{{ url_for('static', filename='js/dos.js') }}" type="module"></script>
+</body>
+
+</html>

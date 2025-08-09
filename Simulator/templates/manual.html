@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>수동 입력 </title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/module.css') }}">
+</head>
+
+<body>
+    <div class="module">
+        <section class="module__header">
+            <h2 class="module__title">Manual</h2>
+            <p class="module__description">
+                직접 명령어를 입력하여 실행 결과를 확인하는 모듈입니다. 다양한 도구와 명령어를 테스트할 수 있습니다.
+            </p>
+        </section>
+
+        <hr class="divider">
+
+        <section class="config">
+            <h2 class="module__title">Command</h2>
+            <p class="module__description">
+                실행할 명령어를 입력하세요.
+            </p>
+
+            <div class="config-item">
+                <div class="item-list">
+                    <textarea class="item__input" id="SelfCommand" rows="3"
+                        placeholder="Ex: nikto -h http://target.com"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <hr class="divider">
+
+        <section class="log">
+            <h2 class="module__title">Log</h2>
+            <div class="log__area" id="logArea">
+                <p class="log__description">시뮬레이션 로그가 여기에 표시됩니다.</p>
+            </div>
+        </section>
+    </div>
+
+    <hr class="divider">
+
+    <script src="{{ url_for('static', filename='js/manual.js') }}" type="module"></script>
+</body>
+
+</html>
