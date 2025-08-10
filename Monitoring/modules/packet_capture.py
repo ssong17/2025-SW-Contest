@@ -50,7 +50,7 @@ class PacketCapture:
         tcpdump_command.extend(['tcpdump', '-i', self.tcpdump_interface, '-n', '-U', '-w', '-', '-s', '0'])
         
         if self.tcpdump_port: #목적지 3000 port만 필터링 (juice-shop port 하드코딩)
-            tcpdump_command.extend(['dst', 'port', str(self.tcpdump_port)])
+            tcpdump_command.extend(['port', str(self.tcpdump_port)])
 
         packet_logger.info(f"tcpdump 명령어 실행: {' '.join(tcpdump_command)}")
         try:

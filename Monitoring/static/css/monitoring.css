@@ -231,6 +231,12 @@ body {
     text-align: center;
 }
 
+.packet-entry.suspicious {
+    /* AI 공격 감지 */
+    background-color: var(--color-vermilion);
+    color: var(--color-gray-900);
+}
+
 /* Status Colors */
 .header__status span {
     background-color: var(--color-gray-700);

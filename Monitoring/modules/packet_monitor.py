@@ -10,17 +10,19 @@ import concurrent.futures
 from modules.packet_capture import PacketCapture
 from modules.packet_analyzer import _packet_info
 from modules.packet_manager import PacketManager
+from modules.request_ai import AIRequestSender #AI 추가
 
 packet_logger = logging.getLogger('packet_monitor')
 
 class PacketMonitor:
     """패킷 캡처, 분석, 관리를 통합하는 메인 클래스"""
-    def __init__(self, log_dir="monitoring_logs", tcpdump_interface="docker0", tcpdump_port=3000):
+    def __init__(self, log_dir="monitoring_logs", tcpdump_interface="docker0", tcpdump_port=3000, ai_endpoint_url=None):
         self.packet_queue = queue.Queue(maxsize=10000)
-        self.analyzed_queue = queue.Queue(maxsize=10000)
+        self.analyzed_queue = queue.Queue(maxsize=10000) # 💡 AI 분석 결과를 담을 큐
         self.pcap_queue = queue.Queue(maxsize=10000)
         self.packet_capture = PacketCapture(log_dir, tcpdump_interface, tcpdump_port, self.packet_queue)
         self.packet_manager = PacketManager(log_dir)
+        self.ai_sender = AIRequestSender(ai_endpoint_url=ai_endpoint_url, result_queue=self.analyzed_queue) #AI 추가
         self.packet_capture_thread = None
         self.analyzer_pool = None
         self.pcap_writer_thread = None
@@ -54,6 +56,7 @@ class PacketMonitor:
             return
 
         self.stop_monitoring()
+        self.ai_sender.start() #AI 추가
         self._clear_packet_queue()
         
         self.start_timestamp = time.time()
@@ -102,6 +105,8 @@ class PacketMonitor:
         하나의 패킷을 분석하고 결과를 큐에 넣는 실제 워커 함수
         """
         try:
+            self.ai_sender.process_packet(packet) #AI 추가
+            
             protocol, info_summary = _packet_info(packet)
             
             if protocol is None:
@@ -166,15 +171,20 @@ class PacketMonitor:
                 analyzed_packet = self.analyzed_queue.get(timeout=1)
                 yield f"data: {json.dumps(analyzed_packet)}\n\n"
                 self.analyzed_queue.task_done()
-            
             except queue.Empty:
-                yield "data: {}\n\n"
-                continue
-            except Exception as e:
-                packet_logger.error(f"패킷 리더 중 오류 발생: {e}")
-                yield f"data: {json.dumps({'error': f'Packet Reader Error: {e}'})}\n\n"
-                self.analyzed_queue.task_done()
-                break
+                pass
+            
+            try:
+                # 2. AI 분석 결과 가져오기
+                ai_result = self.ai_sender.result_queue.get(timeout=1)
+                yield f"data: {json.dumps(ai_result)}\n\n"
+                self.ai_sender.result_queue.task_done()
+            except queue.Empty:
+                pass
+            
+        # 큐가 모두 비었을 때 keep-alive 신호 전송
+        if self.analyzed_queue.empty() and self.ai_sender.result_queue.empty():
+            yield "data: {}\n\n"
 
     def stop_monitoring(self):
         """모니터링 중지 로직에 스레드 종료 추가"""
@@ -183,6 +193,8 @@ class PacketMonitor:
 
         self.is_monitoring = False
         packet_logger.info("모니터링 중지 요청")
+        
+        self.ai_sender.stop() #AI 추가
         
         self.packet_capture._stop_tcpdump_process()
         self.packet_manager._close_pcap_writer()

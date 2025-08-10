@@ -33,7 +33,6 @@ const DOM_ELEMENTS = {
 let currentEventSource = null;
 let currentStatusType = 'normal';
 
-// 🛠️ 패킷을 버퍼링하기 위한 큐
 let packetQueue = [];
 let isRendering = false;
 
@@ -139,6 +138,10 @@ const renderPackets = () => {
             const rowData = formatPacketToRowData(packetData);
             const tableRow = document.createElement('tr');
             tableRow.classList.add('packet-entry');
+            // AI 분석 결과에 따라 행에 클래스를 추가 (이 로직은 서버에서 받아온 AI 결과에 따라 처리되어야 합니다)
+            if (packetData.is_suspicious) {
+                tableRow.classList.add('suspicious');
+            }
 
             rowData.forEach(item => {
                 const tableData = document.createElement('td');
@@ -165,7 +168,75 @@ const renderPackets = () => {
 };
 
 /**
- * 🛠️ 9-2. 서버와의 SSE (Server-Sent Events) 연결을 설정하고 관리하는 함수
+ * 💡 새로운 함수: uuid를 사용하여 AI 분석 결과를 폴링합니다.
+ * @param {string} uuid - AI 분석 요청의 고유 ID
+ */
+const pollAnalysisResult = (uuid) => {
+    // 💡 1초마다 GET 요청을 보냅니다.
+    const pollInterval = setInterval(async () => {
+        try {
+            const response = await fetch(`/analyze_flow/${uuid}`);
+            const result = await response.json();
+
+            // 상태 코드에 따른 분기 처리
+            if (response.status === 200) {
+                // 분석 완료
+                clearInterval(pollInterval);
+                console.log("AI 분석 최종 결과:", result);
+
+                // AI 분석 결과에 따라 UI 업데이트
+                if (result && typeof result === 'object' && result.class_str) {
+                    if (result.class_str !== 'NORMAL') {
+                        updateStatus('SUSPICIOUS', 'orange');
+
+                        // request 객체 내부의 속성을 가져옵니다.
+                        const requestData = result.request || {};
+                        const attackMessage = `공격 감지됨 (종류: ${htmlEscape(result.class_str)} / ${htmlEscape(requestData.srcip)}:${htmlEscape(requestData.sport)} → ${htmlEscape(requestData.dstip)}:${htmlEscape(requestData.dsport)})`;
+                        updateMonitoringStatusText(attackMessage);
+
+                        // 추가된 로직: 해당 IP/포트 정보를 가진 모든 행에 클래스 추가
+                        const attackInfoText = `${requestData.srcip}:${requestData.sport} → ${requestData.dstip}:${requestData.dsport}`;
+                        const allRows = DOM_ELEMENTS.packetLogTableBody.querySelectorAll('tr');
+
+                        allRows.forEach(row => {
+                            const info_cell_text = row.cells[6].textContent.trim();
+
+                            if (info_cell_text.includes(attackInfoText)) {
+                                row.classList.add('suspicious');
+                            }
+                        });
+
+                    } else {
+                        updateStatus('RUNNING', 'green');
+                        updateMonitoringStatusText("정상 상태입니다.");
+                    }
+                } else {
+                    updateStatus('ERROR', 'red');
+                    updateMonitoringStatusText("AI 분석 결과 형식이 올바르지 않습니다.");
+                }
+
+            } else if (response.status === 204) {
+                // 분석 진행 중, 계속 대기
+                console.log(`AI 분석 진행 중... (UUID: ${uuid})`);
+                updateMonitoringStatusText(`AI 분석 진행 중입니다... (UUID: ${uuid})`);
+            } else {
+                // 비정상 응답 (404 등)
+                clearInterval(pollInterval);
+                console.error("AI 분석 결과 가져오기 실패:", result.error);
+                updateMonitoringStatusText(`AI 분석 오류: ${htmlEscape(result.error)}`);
+                updateStatus('ERROR', 'red');
+            }
+        } catch (e) {
+            clearInterval(pollInterval);
+            console.error("AI 분석 결과 가져오기 중 오류:", e);
+            updateMonitoringStatusText(`AI 분석 오류: 네트워크 오류`);
+            updateStatus('ERROR', 'red');
+        }
+    }, 1000); // 1초마다 요청
+};
+
+/**
+ * 9-2. 서버와의 SSE (Server-Sent Events) 연결을 설정하고 관리하는 함수
  */
 const setupPacketStream = () => {
     if (currentEventSource && currentEventSource.readyState !== EventSource.CLOSED) {
@@ -193,30 +264,38 @@ const setupPacketStream = () => {
         try {
             const data = JSON.parse(event.data);
 
-            if (data.error) {
-                updateMonitoringStatusText(`오류: ${htmlEscape(data.error)}`);
-                updateStatus('ERROR', 'red');
-                handleStopMonitoring();
-                return;
+            // 데이터에 'uuid'가 있으면 AI 분석 요청 승인으로 판단합니다.
+            if (data.status === "processing" && data.uuid) {
+                console.log("AI 분석 요청 승인. 폴링 시작:", data.uuid);
+                pollAnalysisResult(data.uuid);
             }
-
-            // 🛠️ 패킷을 DOM에 바로 추가하지 않고 큐에 넣습니다.
-            if (Object.keys(data).length > 0) { // keep-alive 패킷 제외
-                packetQueue.push(data);
-            }
-
-            if (data.is_suspicious) {
-                updateStatus('SUSPICIOUS', 'orange');
-            } else {
-                if (currentStatusType !== 'orange' && currentStatusType !== 'red') {
-                    updateStatus('RUNNING', 'green');
+            // 데이터에 'is_suspicious'가 있으면 AI 분석 최종 결과로 판단합니다.
+            else if (data.is_suspicious !== undefined) {
+                if (data.is_suspicious) {
+                    updateStatus('SUSPICIOUS', 'orange');
+                    if (data.attack_cat && data.src_ip && data.dst_ip) {
+                        const attackMessage = `공격 감지됨 (종류 : ${htmlEscape(data.attack_cat)} / ${htmlEscape(data.src_ip)} → ${htmlEscape(data.dst_ip)})`;
+                        updateMonitoringStatusText(attackMessage);
+                    } else {
+                        updateMonitoringStatusText("공격 감지됨 (세부 정보 불확실)");
+                    }
+                } else {
+                    if (currentStatusType !== 'orange' && currentStatusType !== 'red') {
+                        updateStatus('RUNNING', 'green');
+                        updateMonitoringStatusText("정상 상태입니다.");
+                    }
                 }
+            }
+            // 그 외의 경우 일반 패킷 정보로 간주합니다.
+            else if (Object.keys(data).length > 0) { // keep-alive 패킷 제외
+                packetQueue.push(data);
             }
 
         } catch (e) {
             console.error("Error parsing message or processing data:", e, event.data);
             updateMonitoringStatusText(`데이터 파싱 오류: ${htmlEscape(e.message)}`);
             updateStatus('ERROR', 'red');
+            handleStopMonitoring();
         }
     };
 
@@ -309,4 +388,3 @@ document.addEventListener('DOMContentLoaded', () => {
     updateStatus('IDLE', 'green');
     updateMonitoringStatusText('모니터링을 시작하려면 [시작] 버튼을 눌러주세요');
 });
-
