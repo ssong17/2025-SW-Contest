@@ -19,7 +19,7 @@ window.getModuleConfig = function () {
     }
 
     const types = ['manual'];
-    const config = { types, command };
+    const config = { types, selfCommand: command };
     console.debug("getModuleConfig return:", config);
     return config;
 }
@@ -27,7 +27,7 @@ window.getModuleConfig = function () {
 // 모듈 내부 UI 활성/비활성화 상태 변경
 window.updateManualModuleUIState = function () {
     if (!isInitialized) return;
-    elements.selfCommand.disabled = isRun;
+    setUIState(isRun);
 }
 
 // 모듈 초기화
@@ -40,7 +40,7 @@ window.initManualModule = function () {
 
     if (elements.selfCommand) {
         elements.selfCommand.addEventListener('input', () => {
-            setUIState(isRun);
+            window.updateManualModuleUIState();
         });
         elements.selfCommand.value = '';
     }

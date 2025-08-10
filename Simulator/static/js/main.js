@@ -217,7 +217,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 attack_name: window.currentModule,
                 target_url: attackParams.target,
                 attacker_ip: attackParams.ip,
-                attacker_port: attackParams.port
+                attacker_port: attackParams.port,
+                enable_packet_modification: attackParams.enable_packet_modification
             };
 
             await startAttack(fullConfig);

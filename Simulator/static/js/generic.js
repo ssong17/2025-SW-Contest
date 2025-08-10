@@ -19,7 +19,6 @@ window.getModuleConfig = function () {
 
     if (elements.netcat.checked) types.push('netcat');
     if (elements.socat.checked) types.push('socat');
-    if (elements.rsync.checked) types.push('rsync');
 
     config.types = types;
     console.debug("getModuleConfig return:", config);
@@ -40,10 +39,9 @@ window.initGenericModule = function () {
     elements = {
         netcat: document.getElementById('netcat'),
         socat: document.getElementById('socat'),
-        rsync: document.getElementById('rsync')
     };
 
-    elements.allGeneric = [elements.netcat, elements.socat, elements.rsync];
+    elements.allGeneric = [elements.netcat, elements.socat];
 
     elements.allGeneric.forEach(check => {
         if (check) {

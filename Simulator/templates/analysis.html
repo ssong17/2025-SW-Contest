@@ -13,8 +13,8 @@
         <section class="module__header">
             <h2 class="module__title">Analysis</h2>
             <p class="module__description">
-                정찰 단계에서 수집된 정보를 바탕으로 웹 애플리케이션의 취약점을 심층적으로 분석합니다.
-                자동화된 도구를 사용하여 잠재적인 보안 문제를 탐지합니다.
+                정찰 단계에서 수집한 정보를 기반으로 웹 애플리케이션의 취약점을 심층 분석하는 단계입니다.
+                자동화 스캐너나 특화 도구를 이용해 잠재적 보안 문제를 탐지합니다.
             </p>
         </section>
 
@@ -23,7 +23,7 @@
         <section class="config">
             <h2 class="module__title">Setting</h2>
             <p class="module__description">
-                실행 할 분석 도구를 선택하세요. 여러 도구를 동시에 선택할 수 있습니다.
+                실행할 도구를 선택하세요. 여러 도구를 동시에 선택할 수 있습니다.
             </p>
 
             <div class="config-item">
@@ -31,7 +31,7 @@
                     <label class="item__label">
                         <input class="item__checkbox" id="nuclei" type="checkbox" value="Nuclei">Nuclei
                         <span class="item__description">
-                            : Nuclei 템플릿을 사용하여 다양한 웹 취약점을 스캔합니다.
+                            : 미리 정의된 템플릿을 기반으로 다양한 취약점을 자동 탐지합니다. 불필요한 정보성 템플릿은 제외할 수 있습니다.
                         </span>
                     </label>
                 </div>
@@ -40,7 +40,7 @@
                     <label class="item__label">
                         <input class="item__checkbox" id="wapiti" type="checkbox" value="Wapiti">Wapiti
                         <span class="item__description">
-                            : 웹 애플리케이션의 취약점을 탐지하는 웹 애플리케이션 스캐너입니다.
+                            : 웹 애플리케이션을 크롤링하고, SQL Injection·XSS·파일 포함 등 주요 취약점을 자동 탐지합니다.
                         </span>
                     </label>
                 </div>

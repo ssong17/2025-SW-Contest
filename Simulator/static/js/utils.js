@@ -51,8 +51,10 @@ export function setUIState(runState) {
     // 현재 모듈에 대한 설정값을 가져오는 함수가 존재할 경우
     if (window.getModuleConfig && typeof window.getModuleConfig === 'function') {
         const moduleConfig = window.getModuleConfig();
-        if (window.currentModule === 'manual' && moduleConfig.command) {
-            isModuleSelected = moduleConfig.command.trim() !== '';
+
+        // 이 부분을 수정했습니다.
+        if (window.currentModule === 'manual' && moduleConfig.selfCommand) {
+            isModuleSelected = moduleConfig.selfCommand.trim() !== '';
         } else if (window.currentModule !== 'manual') {
             isModuleSelected = moduleConfig.types && moduleConfig.types.length > 0;
         }
@@ -82,14 +84,6 @@ export function setUIState(runState) {
             link.style.pointerEvents = runState ? 'none' : '';
         });
     }
-
-    // // 현재 로드된 모듈의 UI 상태 업데이트 함수를 동적으로 호출
-    // if (window.currentModule) {
-    //     const updateFuncName = `update${window.currentModule.charAt(0).toUpperCase() + window.currentModule.slice(1)}ModuleUIState`;
-    //     if (window[updateFuncName] && typeof window[updateFuncName] === 'function') {
-    //         window[updateFuncName]();
-    //     }
-    // }
 }
 
 /**
@@ -272,6 +266,7 @@ export function getAttackParams() {
         target: targetInput ? targetInput.value : '',
         ip: ipInput ? ipInput.value : '',
         port: portInput ? portInput.value : '',
+        enable_packet_modification: true
     };
 }
 
@@ -382,6 +377,7 @@ export async function startAttack(moduleConfig) {
         target_url: moduleConfig.target_url,
         attacker_ip: moduleConfig.attacker_ip,
         attacker_port: moduleConfig.attacker_port,
+        enable_packet_modification: moduleConfig.enable_packet_modification,
         ...moduleConfig, // 모듈별 추가 설정값
     };
 

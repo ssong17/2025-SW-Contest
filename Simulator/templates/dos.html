@@ -13,8 +13,7 @@
         <section class="module__header">
             <h2 class="module__title">DoS</h2>
             <p class="module__description">
-                대상 서버에 대량의 트래픽을 보내거나, 서버의 리소스를 고갈시켜 정상적인 서비스 제공을 방해하는 과정입니다.
-                이를 통해 서버의 가용성을 시험하고, 방어 체계의 취약점을 분석할 수 있습니다.
+                대상 서버나 서비스에 과도한 부하를 유발하여 가용성(Availability) 저하 여부와 방어 체계의 한계를 평가합니다.
             </p>
         </section>
 
@@ -23,7 +22,7 @@
         <section class="config">
             <h2 class="module__title">Setting</h2>
             <p class="module__description">
-                실행할 DoS 도구를 선택하세요.
+                실행할 도구를 선택하세요. 여러 도구를 동시에 선택할 수 있습니다.
             </p>
 
             <div class="config-item">
@@ -31,7 +30,7 @@
                     <label class="item__label">
                         <input class="item__checkbox" id="hping3" type="checkbox" value="Hping3">Hping3
                         <span class="item__description">
-                            : SYN Flooding과 같은 네트워크 계층 공격을 시뮬레이션합니다.
+                            : TCP SYN Flooding 등 네트워크 계층 공격을 시뮬레이션합니다.
                         </span>
                     </label>
                 </div>
@@ -40,7 +39,7 @@
                     <label class="item__label">
                         <input class="item__checkbox" id="slowloris" type="checkbox" value="Slowloris">Slowloris
                         <span class="item__description">
-                            : HTTP Keep-Alive 요청을 사용하여 서버의 연결 풀을 고갈시킵니다.
+                            : 다수의 HTTP 연결을 장시간 유지하여 서버 연결 풀을 고갈시키는 애플리케이션 계층 DoS 공격을 수행합니다.
                         </span>
                     </label>
                 </div>
@@ -49,7 +48,7 @@
                     <label class="item__label">
                         <input class="item__checkbox" id="goldeneye" type="checkbox" value="GoldenEye">GoldenEye
                         <span class="item__description">
-                            : HTTP POST 요청을 통해 서버 리소스를 과부하 시킵니다.
+                            : HTTP GET/POST 요청을 대량으로 전송하여 웹 서버의 처리 리소스를 소모시키는 DoS 공격을 시뮬레이션합니다.
                         </span>
                     </label>
                 </div>
