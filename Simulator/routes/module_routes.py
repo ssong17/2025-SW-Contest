@@ -1,11 +1,9 @@
-# Simulator/api/module_endpoints.py
-
 from flask import Blueprint, request, jsonify, Response
 import uuid
 import logging
 
 import Simulator.utils.attack_manager as am
-from Simulator.utils.logging_manager import stream_logs_to_sse  # ← 만약 am.get_sse_generator 쓸 거면 아래에서 교체
+from Simulator.utils.logging_manager import stream_logs_to_sse
 from Simulator.modules.reconnaissance import Reconnaissance
 from Simulator.modules.analysis import Analysis
 from Simulator.modules.exploit import Exploit
@@ -26,7 +24,6 @@ MODULE_MAP = {
 }
 
 def _json():
-    """안전한 JSON 파싱 (잘못된 JSON 시 None)."""
     return request.get_json(silent=True) or {}
 
 def _as_int(val, default=None):
@@ -36,7 +33,6 @@ def _as_int(val, default=None):
         return default
 
 def _normalize_types(t):
-    """문자열/리스트 혼용되는 types를 리스트로 정규화."""
     if t is None:
         return []
     if isinstance(t, str):
@@ -63,13 +59,19 @@ def start_attack_endpoint(module: str):
     target_url = payload.get("target_url")
     attacker_ip = payload.get("attacker_ip")
     attacker_port = _as_int(payload.get("attacker_port"))
-    iface = payload.get("eth0")  # 선택사항: 캡처 인터페이스 지정
-    scapy_packet_type = payload.get("scapy_packet_type")
-    scapy_count = _as_int(payload.get("scapy_count"), 100)
-    self_command = payload.get("selfCommand")  # 모듈 내부 파라미터 컨벤션 유지
+    iface = payload.get("iface")
+    self_command = payload.get("selfCommand")
+    
+    # 공격 모듈의 특성에 따라 패킷 수정 활성화 여부 결정
+    # 예시: 'gobuster'나 'nmap'과 같은 모듈은 패킷 수정이 필요 없음
+    # 현재는 'gobuster'가 포함된 'reconnaissance' 모듈에서 임시로 활성화
+    enable_packet_modification = False
+    if module_key:
+        enable_packet_modification = True
+        logger.info("정찰 공격 감지. 패킷 수정 기능 활성화.")
+    # 다른 모듈에 대해서는 필요에 따라 로직 추가 가능
 
     # 3) 필수값 검증
-    # self 타입이 없는 경우 target_url 필수
     if not target_url and "self" not in [t.lower() for t in types]:
         logger.warning("대상 URL 없이 공격 시작 요청 거부")
         return jsonify({"status": "error", "message": "대상 URL을 입력해주세요."}), 400
@@ -86,22 +88,17 @@ def start_attack_endpoint(module: str):
         return jsonify({"status": "error", "message": msg}), 409
 
     # 5) 공격 인스턴스 및 파라미터 구성
-    #   - 인스턴스 생성 시 target 인자 사용 (모듈의 __init__ 시그니처에 맞춤)
     attack_instance = attack_cls(target=target_url)
     attack_id = str(uuid.uuid4())
 
-    # attack_manager로 넘길 인자(스니퍼/모듈 모두 필요할 수 있는 공통 인자)
     attack_args = {
         "target_url": target_url,
         "attacker_ip": attacker_ip,
         "attacker_port": attacker_port,
         "iface": iface,
-        "scapy_packet_type": scapy_packet_type,
-        "scapy_count": scapy_count,
         "selfCommand": self_command,
         "attack_name": module_key,
-        # 필요하다면 여기서 target_ip/port를 선해결해서 넘겨도 됨(attack_manager에서 다시 보강 resolve)
-        # "target_ip": ..., "target_port": ... 
+        "enable_packet_modification": enable_packet_modification,
     }
 
     logger.debug("공격 시작 요청: module=%s, attack_id=%s, args=%s", module_key, attack_id, attack_args)
@@ -109,25 +106,21 @@ def start_attack_endpoint(module: str):
     # 6) 공격 시작
     ok, msg = am.init_attack(
         function=attack_instance.run,
-        name=module_key,    # attack_manager에서 attack_name으로 사용
+        name=module_key,
         id=attack_id,
-        types=types,        # 일관 유지
-        # password=payload.get("password"),  # 필요시 열어두기
+        types=types,
         **attack_args
     )
 
     if ok:
-        # 비동기 시작 → 202 Accepted가 의미상 더 적절
         return jsonify({"status": "success", "message": msg, "attack_id": attack_id}), 202
     else:
-        # 이미 409를 위에서 걸렀으므로 여기선 내부 실패로 500
         return jsonify({"status": "error", "message": msg}), 500
 
 @module_bp.route('/<module>/stop', methods=['POST'])
 def stop_attack_endpoint(module: str):
     logger.warning("공격 중지 요청")
     success, message = am.stop_current_attack()
-    # 실행 중이 아닐 때는 200을 주되 status=error로 명확히 알림
     return jsonify({"status": "success" if success else "error", "message": message}), 200
 
 @module_bp.route('/attack_status', methods=['GET'])
@@ -137,8 +130,4 @@ def get_attack_status_endpoint():
 
 @module_bp.route('/sse')
 def stream_logs():
-    # logging_manager의 stream_logs_to_sse를 쓰는 경우 유지.
-    # attack_manager의 get_sse_generator를 쓰려면 아래 두 줄로 교체:
-    #   gen = am.get_sse_generator()
-    #   return Response(gen, mimetype="text/event-stream")
     return Response(stream_logs_to_sse(), mimetype="text/event-stream")

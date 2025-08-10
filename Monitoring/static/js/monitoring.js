@@ -5,9 +5,9 @@
 const MONITORING_CONFIG = {
     MAX_LOG_ENTRIES: 500, // 화면에 표시될 최대 로그 개수 (500개 초과 시 오래된 로그부터 삭제)
     API_ENDPOINTS: {
-        STREAM_PACKETS: '/stream_packets',   // 실시간 패킷 데이터를 받아올 서버 주소
+        STREAM_PACKETS: '/stream_packets', // 실시간 패킷 데이터를 받아올 서버 주소
         STOP_MONITORING: '/stop_monitoring', // 서버의 패킷 캡처를 중지시킬 주소
-        DOWNLOAD_PCAP: '/download_pcap'      // 캡처된 PCAP 파일을 다운로드할 주소
+        DOWNLOAD_PCAP: '/download_pcap' // 캡처된 PCAP 파일을 다운로드할 주소
     }
 };
 
@@ -21,7 +21,6 @@ const DOM_ELEMENTS = {
     downloadButton: document.getElementById('downloadButton'),
 
     // Status Indicators
-    // ⭐ 수정된 부분: 'statusMessage' ID와 일치하도록 변경
     packetStatusSpan: document.getElementById('statusMessage'),
     monitoringStatusText: document.getElementById('packetStatusText'),
 
@@ -31,10 +30,12 @@ const DOM_ELEMENTS = {
     logContainer: document.querySelector('.log-container')
 };
 
-// Global variable to hold the EventSource connection.
-// 네이밍 컨벤션: camelCase (변수)
 let currentEventSource = null;
 let currentStatusType = 'normal';
+
+// 🛠️ 패킷을 버퍼링하기 위한 큐
+let packetQueue = [];
+let isRendering = false;
 
 // --- Utility Functions ---
 // 네이밍 컨벤션: camelCase (함수)
@@ -44,12 +45,9 @@ let currentStatusType = 'normal';
  * 입력된 텍스트의 특수문자를 HTML 엔티티로 변환하여 XSS 공격을 방지합니다.
  * 백엔드에서 보내는 데이터가 이미 안전하다고 보장되지 않는 한, 모든 표시 데이터에 적용하는 것이 좋습니다.
  * @param {string | null | undefined} text - 변환할 문자열.
- * @returns {string} 변환된 문자열, 또는 "N/A".
+ * @returns {string} 변환된 문자열
  */
 const htmlEscape = (text) => {
-    if (text === null || text === undefined) {
-        return "N/A";
-    }
     const charMap = {
         '&': '&amp;',
         '<': '&lt;',
@@ -127,12 +125,47 @@ const addPacketRowToTable = (rowData) => {
     if (DOM_ELEMENTS.packetLogTableBody.children.length > MONITORING_CONFIG.MAX_LOG_ENTRIES) {
         DOM_ELEMENTS.packetLogTableBody.removeChild(DOM_ELEMENTS.packetLogTableBody.firstChild);
     }
-
-    DOM_ELEMENTS.logContainer.scrollTop = DOM_ELEMENTS.logContainer.scrollHeight;
 };
 
 /**
- * 9. 서버와의 SSE (Server-Sent Events) 연결을 설정하고 관리하는 함수
+ * 🛠️ 9-1. 버퍼링된 패킷을 렌더링하는 함수 (성능 최적화)
+ */
+const renderPackets = () => {
+    if (packetQueue.length > 0) {
+        const packetsToRender = packetQueue.splice(0, Math.min(10, packetQueue.length));
+        const fragment = document.createDocumentFragment();
+
+        packetsToRender.forEach(packetData => {
+            const rowData = formatPacketToRowData(packetData);
+            const tableRow = document.createElement('tr');
+            tableRow.classList.add('packet-entry');
+
+            rowData.forEach(item => {
+                const tableData = document.createElement('td');
+                tableData.innerHTML = item;
+                tableRow.appendChild(tableData);
+            });
+            fragment.appendChild(tableRow);
+        });
+
+        DOM_ELEMENTS.packetLogTableBody.appendChild(fragment);
+
+        while (DOM_ELEMENTS.packetLogTableBody.children.length > MONITORING_CONFIG.MAX_LOG_ENTRIES) {
+            DOM_ELEMENTS.packetLogTableBody.removeChild(DOM_ELEMENTS.packetLogTableBody.firstChild);
+        }
+
+        DOM_ELEMENTS.logContainer.scrollTop = DOM_ELEMENTS.logContainer.scrollHeight;
+    }
+
+    if (currentEventSource && currentEventSource.readyState !== EventSource.CLOSED) {
+        requestAnimationFrame(renderPackets);
+    } else {
+        isRendering = false;
+    }
+};
+
+/**
+ * 🛠️ 9-2. 서버와의 SSE (Server-Sent Events) 연결을 설정하고 관리하는 함수
  */
 const setupPacketStream = () => {
     if (currentEventSource && currentEventSource.readyState !== EventSource.CLOSED) {
@@ -148,6 +181,12 @@ const setupPacketStream = () => {
         DOM_ELEMENTS.packetLogTableBody.innerHTML = '';
         updateStatus('RUNNING', 'green');
         updateMonitoringStatusText("실시간 패킷 모니터링이 시작되었습니다.");
+
+        // 🛠️ 렌더링 루프 시작
+        if (!isRendering) {
+            isRendering = true;
+            requestAnimationFrame(renderPackets);
+        }
     };
 
     currentEventSource.onmessage = (event) => {
@@ -161,8 +200,10 @@ const setupPacketStream = () => {
                 return;
             }
 
-            const rowData = formatPacketToRowData(data);
-            addPacketRowToTable(rowData);
+            // 🛠️ 패킷을 DOM에 바로 추가하지 않고 큐에 넣습니다.
+            if (Object.keys(data).length > 0) { // keep-alive 패킷 제외
+                packetQueue.push(data);
+            }
 
             if (data.is_suspicious) {
                 updateStatus('SUSPICIOUS', 'orange');
@@ -174,7 +215,7 @@ const setupPacketStream = () => {
 
         } catch (e) {
             console.error("Error parsing message or processing data:", e, event.data);
-            updateMonitoringStatusText(`데이터 파싱 오류: ${htmlEscape(e.data)}`);
+            updateMonitoringStatusText(`데이터 파싱 오류: ${htmlEscape(e.message)}`);
             updateStatus('ERROR', 'red');
         }
     };
@@ -268,3 +309,4 @@ document.addEventListener('DOMContentLoaded', () => {
     updateStatus('IDLE', 'green');
     updateMonitoringStatusText('모니터링을 시작하려면 [시작] 버튼을 눌러주세요');
 });
+

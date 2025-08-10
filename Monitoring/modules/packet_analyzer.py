@@ -1,7 +1,7 @@
 # Monitoring/modules/packet_analyzer.py
 
 import logging
-from scapy.all import IP, TCP, UDP, ICMP, Raw, Ether
+from scapy.all import IP, TCP, UDP, ICMP, Raw, Ether, IPv6
 
 packet_logger = logging.getLogger('packet_monitor')
 
@@ -19,44 +19,54 @@ def _format_tcp_flags(flags_str):
 def _packet_info(packet):
     """패킷을 분석하여 프로토콜과 요약 정보를 와이어샤크처럼 반환"""
     try:
+        if not (IP in packet or IPv6 in packet):
+            return None, None
+             
         protocol = "Unknown"
         info = []
-
-        # 1. IP 레이어 분석
+        
+        src_ip = 'N/A'
+        dst_ip = 'N/A'
+        
+        # 1. IP 레이어가 존재하는 경우 (Ether 레이어 포함 여부와 관계없이)
         if IP in packet:
             src_ip = packet[IP].src
             dst_ip = packet[IP].dst
-            
-            # 2. 전송 계층 (TCP, UDP, ICMP) 분석
-            if TCP in packet:
-                protocol = "TCP"
-                src_port = packet[TCP].sport
-                dst_port = packet[TCP].dport
+        elif IPv6 in packet:
+            src_ip = packet[IPv6].src
+            dst_ip = packet[IPv6].dst
+        elif Ether in packet:
+            src_ip = packet[Ether].src
+            dst_ip = packet[Ether].dst
+        
+        if TCP in packet:
+            protocol = "TCP"
+            src_port = packet[TCP].sport
+            dst_port = packet[TCP].dport
+            info.append(f"{src_ip}:{src_port} → {dst_ip}:{dst_port}")
                 
-                info.append(f"{src_ip}:{src_port} → {dst_ip}:{dst_port}")
-                
-                # TCP Flags
-                flags = _format_tcp_flags(packet[TCP].flags)
-                if flags:
-                    info.append(flags)
-                
-                # TCP Sequence and Acknowledgment numbers
-                if 'S' in packet[TCP].flags or 'F' in packet[TCP].flags:
-                    info.append(f"Seq={packet[TCP].seq}")
-                if 'A' in packet[TCP].flags:
-                    info.append(f"Ack={packet[TCP].ack}")
-                
-                # Payload length
-                tcp_payload_len = len(packet[TCP].payload)
-                if tcp_payload_len > 0:
-                    info.append(f"Len={tcp_payload_len}")
+            # TCP 포트를 기반으로 HTTP/HTTPS 프로토콜을 우선 판별
+            if (dst_port in [80, 8080]) or (src_port in [80, 8080]):
+                protocol = "HTTP"
+            elif (dst_port in [443]) or (src_port in [443]):
+                protocol = "HTTPS"
 
-                # Application Layer (HTTP, WebSocket)
-                if Raw in packet and tcp_payload_len > 0:
+            flags = _format_tcp_flags(packet[TCP].flags)
+            if flags:
+                info.append(flags)
+                
+            if 'S' in packet[TCP].flags or 'F' in packet[TCP].flags:
+                info.append(f"Seq={packet[TCP].seq}")
+            if 'A' in packet[TCP].flags:
+                info.append(f"Ack={packet[TCP].ack}")
+                
+            tcp_payload_len = len(packet[TCP].payload)
+            if tcp_payload_len > 0:
+                info.append(f"Len={tcp_payload_len}")
+
+                if Raw in packet:
                     payload = packet[Raw].load
-                    
-                    # HTTP 판별
-                    if b'\r\n' in payload and (payload.startswith(b'GET') or payload.startswith(b'POST') or payload.startswith(b'HTTP')):
+                    if payload.startswith((b'GET', b'POST', b'HEAD', b'PUT', b'DELETE', b'HTTP/')):
                         protocol = "HTTP"
                         try:
                             http_info = payload.split(b'\r\n', 1)[0].decode('ascii', errors='ignore')
@@ -65,12 +75,11 @@ def _packet_info(packet):
                             info.append("(HTTP Decode Error)")
                         return protocol, " ".join(info)
 
-                    # WebSocket 판별
                     if len(payload) >= 6:
                         first_byte = payload[0]
                         opcode = first_byte & 0x0F
                         masked = (payload[1] & 0x80) >> 7
-                        
+                            
                         if opcode in (0x1, 0x2) and masked:
                             protocol = "WebSocket"
                             ws_info = f"WebSocket {'Text' if opcode==0x1 else 'Binary'}"
@@ -81,37 +90,26 @@ def _packet_info(packet):
                             info.append(f"({ws_info})")
                             return protocol, " ".join(info)
 
-            elif UDP in packet:
-                protocol = "UDP"
-                src_port = packet[UDP].sport
-                dst_port = packet[UDP].dport
-                info.append(f"{src_ip}:{src_port} → {dst_ip}:{dst_port}")
-                udp_payload_len = len(packet[UDP].payload)
-                if udp_payload_len > 0:
-                    info.append(f"Len={udp_payload_len}")
-
-            elif ICMP in packet:
-                protocol = "ICMP"
-                info.append(f"{src_ip} → {dst_ip}")
-                info.append(f"Type:{packet[ICMP].type} Code:{packet[ICMP].code}")
+        elif ICMP in packet:
+            protocol = "ICMP"
+            info.append(f"{src_ip} → {dst_ip}")
+            info.append(f"Type:{packet[ICMP].type} Code:{packet[ICMP].code}")
+            
+        # 3. IP 레이어가 없고, Ethernet 레이어만 존재하는 경우
+        elif IP in packet:
+            protocol = "IP" if IP in packet else "IPv6"
+            info.append(f"{src_ip} -> {dst_ip}")
         
-        # 3. IP 레이어는 있지만, 전송 계층 정보가 없는 경우
+        # 3. IP 레이어가 없고, Ethernet 레이어만 존재하는 경우
+        elif Ether in packet:
+            protocol = "Ethernet"
+            info.append(f"MAC {packet[Ether].src} -> {packet[Ether].dst}")
+            info.append(f"Type: {hex(packet[Ether].type)}")
+        
         else:
-            if IP in packet:
-                protocol = "IP"
-                info.append(f"{packet[IP].src} → {packet[IP].dst}")
-                info.append(f"ID:{packet[IP].id} TTL:{packet[IP].ttl} Len:{packet[IP].len}")
+            protocol = "Unknown"
+            info.append("Unknown Frame")
         
-        # 4. 데이터 링크 레이어 (IP 레이어가 없는 경우)
-        if not IP in packet:
-            if Ether in packet:
-                protocol = "Ethernet"
-                info.append(f"{packet[Ether].src} → {packet[Ether].dst}")
-                info.append(f"Type: {hex(packet[Ether].type)}")
-            else:
-                protocol = "Unknown"
-                info.append("Unknown Frame")
-                
         return protocol, " ".join(info)
 
     except Exception as e:

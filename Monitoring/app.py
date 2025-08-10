@@ -4,6 +4,7 @@ import os
 import logging
 from datetime import datetime 
 from flask import Flask, render_template, Response, stream_with_context, send_file, request, jsonify
+
 from modules.packet_monitor import PacketMonitor
 
 # 로그 디렉터리 설정 및 생성
@@ -31,7 +32,7 @@ main_logger.addHandler(file_handler)
 app = Flask(__name__)
 packet_monitor = PacketMonitor(
     log_dir=LOG_DIR,
-    tcpdump_interface="any",
+    tcpdump_interface="docker0",
     tcpdump_port=3000
 )
 
@@ -73,4 +74,10 @@ def download_pcap():
 
 if __name__ == '__main__':
     main_logger.info("Flask 애플리케이션 시작")
-    app.run(debug=True, host='0.0.0.0', port=5001)
+    
+    try:
+        app.run(debug=True, host='0.0.0.0', port=5001)
+    except KeyboardInterrupt:
+        main_logger.info("KeyboardInterrupt 감지, 애플리케이션 종료 중...")
+        packet_monitor.stop_monitoring()
+        main_logger.info("애플리케이션이 성공적으로 종료되었습니다.")
