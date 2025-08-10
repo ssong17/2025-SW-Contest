@@ -3,7 +3,6 @@
 import threading
 import queue
 import json
-import os
 from urllib.parse import urlparse
 from typing import Dict, Any, List, Optional
 

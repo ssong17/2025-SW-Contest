@@ -1,7 +1,5 @@
 import threading
 import queue
-import json
-import os
 from typing import Dict, Any, List
 from urllib.parse import urlparse
 
@@ -11,9 +9,6 @@ from Simulator.utils.subprocess_runner import SubprocessRunner
 logger = setup_logger(name='Generic', file_logging=True)
 
 class Generic:
-    """
-    Generic 작업 수행 클래스
-    """
     def __init__(self, target: str):
         self.target = target
         self.parsed_target = urlparse(self.target)
@@ -24,7 +19,8 @@ class Generic:
         self.log_queue: queue.Queue = None
         self.pids: List[int] = []
         self.subprocess_runner: SubprocessRunner = None
-
+        self.wsl_user = ""
+        
     def _check_dependency(self, tool_names: List[str]) -> bool:
         dependency = True
         
@@ -58,9 +54,6 @@ class Generic:
         if 'socat' in types:
             result['socat_result'] = self._socat()
 
-        if 'rsync' in types:
-            result['rsync_result'] = self._rsync()
-        
         status = "success"
         failed_modules = []
         
@@ -81,22 +74,36 @@ class Generic:
         if self.stop_event.is_set():
             return {"status": "stopped", "message": "사용자에 의해 중지되었습니다."}
 
-        logger.info(f"Netcat 실행: {self.host}:{self.port} 연결 테스트", extra={'type': 'netcat'})
+        logger.info(f"Netcat 실행 시작", extra={'type': 'netcat'})
         
-        # 'nc -z -v -w 1 [host] [port]' 명령어를 사용하여 포트가 열려 있는지 확인
-        # -z: 데이터 전송 없이 스캔 모드, -v: 상세 출력, -w 1: 1초 타임아웃
-        netcat_cmd = ["nc", "-z", "-v", "-w", "1", self.host, str(self.port)]
+        target_url = self.target
+   
+        if target_url == "http://localhost:3000/":
+            netcat_cmd = [
+                "bash","-lc",
+                f"for i in {{1..400}}; do "
+                f"  dd if=/dev/zero bs=64K count=8 status=none | nc -q 0 172.17.0.2 {self.port} || true; "
+                f"  sleep 0.03; "
+                f"done"
+            ]
+        else:
+            netcat_cmd = [
+                "bash","-lc",
+                f"for i in {{1..400}}; do "
+                f"  dd if=/dev/zero bs=64K count=8 status=none | nc -q 0 {self.host} {self.port} || true; "
+                f"  sleep 0.03; "
+                f"done"
+            ]
         
         success, stdout, stderr = self.subprocess_runner.execute_command(
             cmd=netcat_cmd, log_type="netcat"
         )
         
         if success:
-            logger.info("Netcat: 연결 성공", extra={'type': 'netcat'})
-            return {"status": "success", "message": f"Connection to {self.host}:{self.port} successful."}
+            logger.info("Netcat 실행 완료", extra={'type': 'netcat'})
         else:
-            logger.error("Netcat: 연결 실패", extra={'type': 'netcat'})
-            return {"status": "error", "message": f"Connection to {self.host}:{self.port} failed.", "details": stderr}
+            logger.error("Netcat 실행 실패", extra={'type': 'netcat'})
+            return {"error": stderr, "status": "error"}
             
     def _socat(self):
         """
@@ -106,48 +113,33 @@ class Generic:
         if self.stop_event.is_set():
             return {"status": "stopped", "message": "사용자에 의해 중지되었습니다."}
 
-        logger.info("Socat 실행: 간단한 TCP 연결 테스트", extra={'type': 'socat'})
+        logger.info("Socat 실행 시작", extra={'type': 'socat'})
         
-        # 'socat -t 5 - TCP:[host]:[port]' 명령어를 사용하여 TCP 연결을 시도하고 5초 후 종료
-        # -t 5: 5초 타임아웃, - : stdin/stdout 사용, TCP:[host]:[port]: TCP 연결
-        socat_cmd = ["socat", "-t", "5", "-", f"TCP:{self.host}:{self.port}"]
-        
+        target_url = self.target
+   
+        if target_url == "http://localhost:3000/":
+            socat_cmd = [
+                "bash","-lc",
+                f"for i in {{1..200}}; do "
+                f"  socat -u OPEN:/dev/zero,readbytes=1048576 TCP:172.17.0.2:{self.port},shut-down || true; "
+                f"  sleep 0.05; "
+                f"done"
+            ]
+        else:
+            socat_cmd = [
+                "bash","-lc",
+                f"for i in {{1..200}}; do "
+                f"  socat -u OPEN:/dev/zero,readbytes=1048576 TCP:{self.host}:{self.port},shut-down || true; "
+                f"  sleep 0.05; "
+                f"done"
+            ]
+            
         success, stdout, stderr = self.subprocess_runner.execute_command(
             cmd=socat_cmd, log_type="socat"
         )
         
         if success:
-            logger.info("Socat: 연결 성공", extra={'type': 'socat'})
-            return {"status": "success", "message": f"Socat successfully connected to {self.host}:{self.port}."}
+            logger.info("Socat 실행 완료.", extra={'type': 'socat'})
         else:
-            logger.error("Socat: 연결 실패", extra={'type': 'socat'})
-            return {"status": "error", "message": f"Socat failed to connect to {self.host}:{self.port}.", "details": stderr}
-
-    def _rsync(self):
-        """
-        Rsync를 사용하여 대상 서버의 디렉터리 리스트를 가져오는 테스트를 수행합니다.
-        """
-        if self.stop_event.is_set():
-            return {"status": "stopped", "message": "사용자에 의해 중지되었습니다."}
-
-        if not self.host:
-            logger.error("유효한 호스트 이름이 없습니다.", extra={'type': 'rsync'})
-            return {"error": "No valid host for rsync."}
-            
-        logger.info(f"Rsync 실행: {self.host}에서 디렉터리 리스트 가져오기", extra={'type': 'rsync'})
-        
-        # 'rsync -r rsync://[host]/' 명령어를 사용하여 디렉터리 리스트를 가져옴
-        # -r: 재귀적으로 디렉터리 스캔
-        rsync_cmd = ["rsync", "-r", f"rsync://{self.host}/"]
-        
-        success, stdout, stderr = self.subprocess_runner.execute_command(
-            cmd=rsync_cmd, log_type="rsync"
-        )
-        
-        if success:
-            dirs = [line.strip() for line in stdout.splitlines() if line.strip()]
-            logger.info(f"Rsync로 발견된 디렉터리: {len(dirs)}개", extra={'type': 'rsync'})
-            return {"status": "success", "directories": dirs}
-        else:
-            logger.error("Rsync: 연결 또는 실행 실패", extra={'type': 'rsync'})
-            return {"status": "error", "message": "Rsync failed to list directories.", "details": stderr}
+            logger.error("Socat 실행 실패", extra={'type': 'socat'})
+            return {"error": stderr, "status": "error"}

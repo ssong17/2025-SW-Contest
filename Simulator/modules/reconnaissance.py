@@ -111,7 +111,7 @@ class Reconnaissance:
         if self.port and self.port not in [80, 443]:
             target += f":{self.port}"
         
-        logger.info(f"Gobuster 실행: wordlist path={self.wordlist_path}, thread={threads}", extra={'type': 'gobuster'})
+        logger.info(f"Gobuster 실행 시작. wordlist path={self.wordlist_path}, thread={threads}", extra={'type': 'gobuster'})
         
         #1차 명령어 실행
         gobuster_cmd = [
@@ -199,7 +199,10 @@ class Reconnaissance:
             return {"error": "No valid host for Nmap scanning."}
         
         logger.info("Nmap 실행 시작", extra={'type': 'nmap'})
-        nmap_cmd = ['sudo', 'nmap', '-sV', '-sC', '-O', '-p-', '-oX', '-', self.host]
+        nmap_cmd = [
+            'sudo', 'nmap', '-sV', '-sC', '-O', '-p-', '--exclude-ports', '5000,5001',
+            '-oX', '-', self.host
+        ] #5000, 5001 지금 flask로 돌리고 있는 서버라 제외
         
         success, stdout, stderr = self.subprocess_runner.execute_command(
             cmd=nmap_cmd, log_type="nmap"
@@ -243,7 +246,7 @@ class Reconnaissance:
                 for os_match in osmatch_elements:
                     os_info[os_match.get("name", "")] = os_match.get("accuracy", "")
 
-            logger.info(f"Nmap 스캔 완료. 열린 포트: {len(port_info)}개, OS 추정: {json.dumps(os_info)}", extra={'type': 'Nmap Scan'})
+            logger.info(f"Nmap 스캔 완료. 열린 포트: {len(port_info)}개 / 추정 된 OS: {json.dumps(os_info)}", extra={'type': 'Nmap Scan'})
 
             return {
                 "port_scan_result": port_info,

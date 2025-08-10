@@ -7,7 +7,7 @@ import threading
 import queue
 import signal
 
-from Simulator.utils.logging_manager import setup_logger, shared_queue
+from Simulator.utils.logging_manager import setup_logger
 
 # 이 모듈의 로거를 'Utils'로 설정합니다. 이 로거는 최종적으로 shared_queue로 메시지를 보냅니다.
 utils_logger = setup_logger('Utils')
@@ -80,7 +80,7 @@ class SubprocessRunner:
             stdout_lines = []
             stderr_lines = []
             
-            while True:
+            while process.poll() is None:
                 # AttackManager에서 중지 요청이 들어왔는지 감지
                 if self.stop_event and self.stop_event.is_set():
                     self.logger.warning("사용자 요청으로 프로세스가 중지되었습니다.", extra={'type': log_type})
@@ -105,8 +105,7 @@ class SubprocessRunner:
                 
                 if process.poll() is not None and stdout_queue.empty() and stderr_queue.empty():
                     break
-    
-############################## 여기서부터 다시 보기 (시간 추가해야하나 이따 확인) #############################        
+         
             # 모든 출력이 처리될 때까지 스레드 종료를 대기.
             stdout_thread.join()
             stderr_thread.join()
@@ -145,12 +144,13 @@ class SubprocessRunner:
             # 실행 중인 process 목록에서 pid 제거
             if process and process.pid in self.active_pids:
                 self.active_pids.remove(process.pid)
-           
+
     """
     which 명령어를 사용하여 사용하려는 도구(tool)가 시스템에 설치되어 있는지 확인
     tool_name: 검증할 도구(tool) 이름 (Ex. 'namp', 'gobuster')
     """
-    def check_tool_existence(self, tool_name: str):
+    def check_tool_existence(self, tool_name: str, env=None):
+        # 1. which 명령어를 사용해 표준 경로에서 도구 찾기
         cmd = ['which', tool_name]
 
         try:
@@ -159,12 +159,15 @@ class SubprocessRunner:
                 check=True, 
                 capture_output=True, 
                 text=True,
+                env=env,
                 timeout=5
             )
+            self.logger.debug(f"'{tool_name}' 도구가 경로에 존재합니다.")
             return True
         except Exception:
+            self.logger.error(f"'{tool_name}'이 설치되어 있지 않습니다. 설치 후 다시 실행해주세요.")
             return False
-        
+            
     """
     ls 명령어를 사용하여 지정 된 파일이 존재하는지 확인
     file_path: 검증할 파일 경로 

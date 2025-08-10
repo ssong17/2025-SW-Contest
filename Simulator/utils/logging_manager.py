@@ -84,13 +84,13 @@ def setup_logger(name :str, level=logging.DEBUG, file_logging=True):
 
     return logger
 
-# Shared Queue에서 로그를 가져와 Client로 SSE 스트림 생성
 def stream_logs_to_sse():
     while True:
         try:
             log_entry = shared_queue.get(timeout=1)
-            # SSE 형식에 맞춰 JSON 데이터를 전송
-            yield f"event: log\ndata: {json.dumps(log_entry, ensure_ascii=False)}\n\n"
+            event_type = log_entry.get('event', 'log')
+
+            yield f"event: {event_type}\ndata: {json.dumps(log_entry, ensure_ascii=False)}\n\n"
             shared_queue.task_done()
         except queue.Empty: # 연결 유지 신호
             yield "data: keep-alive\n\n"

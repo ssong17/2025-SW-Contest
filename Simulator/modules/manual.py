@@ -1,105 +1,108 @@
 import threading
 import queue
-import shlex
-import uuid
-from typing import Dict, Any, List, Optional
-import xml.etree.ElementTree as ET
-import re
-import os
+import shlex  # 명령어 파싱을 위해 shlex 모듈을 추가합니다.
+from typing import Dict, Any, List
+from urllib.parse import urlparse
 
 from Simulator.utils.logging_manager import setup_logger
 from Simulator.utils.subprocess_runner import SubprocessRunner
 
-logger = setup_logger(name='Manual', file_logging=True)
+logger = setup_logger(name='Generic', file_logging=True)
 
 class Manual:
-    """
-    사용자 입력 명령어를 실행하는 모듈 클래스입니다.
-    """
-    def __init__(self, **kwargs):
-        self.stop_event: Optional[threading.Event] = None
-        self.log_queue: Optional[queue.Queue] = None
+    def __init__(self, target: str):
+        self.target = target
+        self.parsed_target = urlparse(self.target)
+        self.host = self.parsed_target.hostname
+        self.port = self.parsed_target.port or (443 if self.parsed_target.scheme == 'https' else 80)
+        
+        self.stop_event: threading.Event = None
+        self.log_queue: queue.Queue = None
         self.pids: List[int] = []
-        self.subprocess_runner: Optional[SubprocessRunner] = None
-        self.command_string: str = kwargs.get('command') or kwargs.get('selfCommand', '')
+        self.subprocess_runner: SubprocessRunner = None
         self.wsl_user = ""
-
-    def _check_dependency(self) -> bool:
-        """
-        SubprocessRunner가 초기화되었는지, 그리고 명령어 실행 환경이 유효한지 확인합니다.
-        또한, 입력된 명령어의 바이너리 파일이 존재하는지 확인합니다.
-        """
+        
+    def _check_dependency(self, tool_names: List[str]) -> bool:
+        dependency = True
+        
         if not self.subprocess_runner:
             logger.error("SubprocessRunner가 초기화되지 않았습니다. run() 메서드가 먼저 호출되어야 합니다.")
             return False
-            
-        command_list = shlex.split(self.command_string)
-        if not command_list:
-            logger.error("명령어가 비어 있습니다.", extra={'type': 'Manual'})
-            return False
-            
-        # 첫 번째 인자(명령어 이름)의 존재 여부 확인
-        command_name = command_list[0]
-        if not self.subprocess_runner.check_tool_existence(command_name):
-            logger.error(f"명령어를 찾을 수 없습니다: '{command_name}'", extra={'type': 'Manual'})
-            return False
 
-        return True
+        unique_tools = list(set(tool_names))
+        
+        for tool in unique_tools:
+            if not self.subprocess_runner.check_tool_existence(tool):
+                dependency = False
+        
+        return dependency
 
-    def run(self, stop_event: threading.Event, log_queue: queue.Queue, pids: List[int], **args) -> Dict[str, Any]:
-        """
-        메인 실행 메서드입니다.
-        """
+    def run(self, stop_event: threading.Event, log_queue: queue.Queue, pids: List[int], **args):
         self.stop_event = stop_event
         self.log_queue = log_queue
         self.pids = pids
-
         self.subprocess_runner = SubprocessRunner(logger, self.stop_event, self.log_queue, self.pids)
         
-        # 'command' 또는 'selfCommand' 키를 사용하여 명령어를 업데이트
-        self.command_string = args.get('command') or args.get('selfCommand', '')
-
-        if not self.command_string:
-            return {"status": "failed", "message": "실행할 명령어가 없습니다."}
-
-        # 의존성(명령어 존재 여부) 검사
-        if not self._check_dependency():
-            command_name = shlex.split(self.command_string)[0]
-            return {"status": "failed", "message": f"명령어를 찾을 수 없습니다: '{command_name}'"}
-
-        # 위험한 명령어 방지 (보안 강화)
-        if "rm " in self.command_string or "reboot" in self.command_string or "reboot" in self.command_string or "> /dev/null" in self.command_string:
-            logger.warning(f"안전하지 않은 명령어가 감지되었습니다: '{self.command_string}'", extra={'type': 'Manual'})
-            return {"status": "failed", "message": "안전하지 않은 명령어는 실행할 수 없습니다."}
-
+        result = {}
+        types = args.get('types', [])
+        
+        command = args.get('selfCommand', '')
+        if not command:
+            return {"status": "error", "message": "실행할 명령어가 없습니다."}
+            
+        # 명령어에서 첫 번째 단어(실행 파일)를 도구 이름으로 간주합니다.
         try:
-            command_list = shlex.split(self.command_string)
-        except ValueError as e:
-            logger.error(f"명령어 구문 분석 오류: {e}", extra={'type': 'Manual'})
-            return {"status": "failed", "message": f"명령어 구문 분석 오류: {e}"}
+            tool_name = shlex.split(command)[0]
+            if not self._check_dependency([tool_name]):
+                return {"status": "error", "message": f"필수 종속성 '{tool_name}'이(가) 충족되지 않았습니다."}
+        except (ValueError, IndexError):
+            return {"status": "error", "message": "명령어 파싱에 실패했습니다. 유효한 명령어를 입력해주세요."}
 
-        logger.info(f"실행한 명령어: '{self.command_string}'", extra={'type': 'Manual'})
+        result['manual_result'] = self._manual(command)
+
+        status = "success"
+        failed_modules = []
+        
+        for module_name, res in result.items():
+            if res and 'error' in res:
+                status = 'failed'
+                failed_modules.append(module_name)
+            
+        message = "모듈이 성공적으로 완료되었습니다." if status == "success" else f"다음 모듈에서 실패: {', '.join(failed_modules)}"
+        logger.info(message, extra={'type': 'Generic'})
+
+        return {"status": status, "message": message, "result": result}
+    
+    # 새로운 메서드 추가: _manual_run
+    def _manual(self, command: str):
+        """
+        사용자가 입력한 명령어를 실행합니다.
+        """
+        if self.stop_event.is_set():
+            return {"status": "stopped", "message": "사용자에 의해 중지되었습니다."}
+
+        logger.info(f"사용자 지정 명령어 실행 시작", extra={'type': 'manual'})
+
+        # shlex를 사용하여 명령어를 안전하게 분할합니다.
+        try:
+            cmd = shlex.split(command)
+        except ValueError as e:
+            logger.error(f"명령어 파싱 실패: {e}", extra={'type': 'manual'})
+            return {"error": str(e), "status": "error"}
 
         success, stdout, stderr = self.subprocess_runner.execute_command(
-            cmd=command_list, log_type="Manual"
+            cmd=cmd, log_type="manual"
         )
         
-        status = "success" if success else "failed"
-        message = "명령어 실행이 완료되었습니다." if success else "명령어 실행 중 오류가 발생했습니다."
-        
-        if self.stop_event.is_set():
-            status = 'stopped'
-            message = '사용자에 의해 명령 실행이 중단되었습니다.'
-        
-        result_content = {}
         if stdout:
-            result_content['stdout'] = stdout.strip()
+            logger.info(f"Stdout:\n{stdout}", extra={'type': 'manual'})
         if stderr:
-            result_content['stderr'] = stderr.strip()
-
-        if result_content:
-            logger.info(f"명령어 실행 결과: {result_content}", extra={'type': 'Manual'})
+            logger.error(f"Stderr:\n{stderr}", extra={'type': 'manual'})
+        
+        if success:
+            logger.info("명령어 실행 완료", extra={'type': 'manual'})
+            return {"status": "success", "stdout": stdout}
         else:
-            logger.info(message, extra={'type': 'Manual'})
-
-        return {"status": status, "message": message, "result": result_content}
+            logger.error("명령어 실행 실패", extra={'type': 'manual'})
+            return {"error": stderr, "status": "error"}
+    

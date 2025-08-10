@@ -1,9 +1,10 @@
+#Simulator/routes/module_routes.py
+
 from flask import Blueprint, request, jsonify, Response
 import uuid
 import logging
 
 import Simulator.utils.attack_manager as am
-from Simulator.utils.logging_manager import stream_logs_to_sse
 from Simulator.modules.reconnaissance import Reconnaissance
 from Simulator.modules.analysis import Analysis
 from Simulator.modules.exploit import Exploit
@@ -62,14 +63,8 @@ def start_attack_endpoint(module: str):
     iface = payload.get("iface")
     self_command = payload.get("selfCommand")
     
-    # 공격 모듈의 특성에 따라 패킷 수정 활성화 여부 결정
-    # 예시: 'gobuster'나 'nmap'과 같은 모듈은 패킷 수정이 필요 없음
-    # 현재는 'gobuster'가 포함된 'reconnaissance' 모듈에서 임시로 활성화
-    enable_packet_modification = False
-    if module_key:
-        enable_packet_modification = True
-        logger.info("정찰 공격 감지. 패킷 수정 기능 활성화.")
-    # 다른 모듈에 대해서는 필요에 따라 로직 추가 가능
+    # 패킷 수정 기능 활성화 여부를 payload에서 직접 받도록 수정
+    enable_packet_modification = True
 
     # 3) 필수값 검증
     if not target_url and "self" not in [t.lower() for t in types]:
@@ -130,4 +125,4 @@ def get_attack_status_endpoint():
 
 @module_bp.route('/sse')
 def stream_logs():
-    return Response(stream_logs_to_sse(), mimetype="text/event-stream")
+    return Response(am.get_sse_generator(), mimetype="text/event-stream")
